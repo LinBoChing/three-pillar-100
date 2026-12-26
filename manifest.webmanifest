@@ -1,0 +1,24 @@
+{
+  "name": "三柱百組回測系統",
+  "short_name": "三柱百組",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1222",
+  "theme_color": "#101a31",
+  "description": "天天樂與台灣539固定100組三柱回測工具",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
