@@ -79,6 +79,11 @@ function load(){try{return JSON.parse(localStorage.getItem(KEY))||{daily:[],539:
 let db=load();
 function save(){localStorage.setItem(KEY,JSON.stringify(db))}
 const pad=n=>String(n).padStart(2,'0');
+function dateLabel(date){
+ if(String(date).startsWith('0000-00-')) return `未提供日期・第${Number(String(date).slice(8))}筆`;
+ return date;
+}
+
 function groupText(g){return g.map(col=>col.map(pad).join(',')).join('+')}
 function parseNums(s){return (s.match(/\d{1,2}/g)||[]).map(Number).filter(n=>n>=1&&n<=39)}
 function parseDate(s){
@@ -118,21 +123,21 @@ function statusText(r){return r.pass?'過':'倒'}
 function render(){
  const data=db[game];sortData();
  document.getElementById('drawCount').textContent=data.length;
- document.getElementById('latestDate').textContent=data[0]?.date||'—';
+ document.getElementById('latestDate').textContent=data[0]?dateLabel(data[0].date):'—';
  document.getElementById('groupCount').textContent='100';
- const ranked=fixedGroups.map((g,i)=>({g,i:i+1,c:calc(g,data)})).sort((a,b)=>b.c.max-a.c.max||b.c.current-a.c.current||b.c.rate-a.c.rate||a.i-b.i);
+ const ranked=fixedGroups.map((g,i)=>({g,i+1,c:calc(g,data)})).sort((a,b)=>b.c.max-a.c.max||b.c.current-a.c.current||b.c.rate-a.c.rate||a.i-b.i);
  const top=ranked.slice(0,5);
  document.getElementById('topFive').innerHTML=data.length?top.map(x=>`<div class="rankrow"><div class="ranknum">${String(x.i).padStart(2,'0')}</div><div><div class="ranktitle">第 ${String(x.i).padStart(2,'0')} 組・最長 ${x.c.max} 連倒</div><div class="rankmeta">目前 ${x.c.current} 連倒｜歷史倒牌率 ${(x.c.rate*100).toFixed(1)}%</div><div class="rankmeta">${groupText(x.g)}</div></div><button class="small" data-copy="${groupText(x.g)}">複製</button></div>`).join(''):'<div class="empty">尚無歷史獎號，匯入資料後自動計算。</div>';
  document.getElementById('groups').innerHTML=fixedGroups.map((g,i)=>{
   const c=calc(g,data), recent=c.records.slice(-10).reverse();
   const last=data.length?c.records[c.records.length-1]:null;
-  return `<article class="group" id="grp${i+1}"><div class="ghead" data-toggle="${i+1}"><div><div class="gtitle">第 ${String(i+1).padStart(2,'0')} 組 <span class="gmeta">｜最長 ${c.max} 連倒・目前 ${c.current} 連倒</span></div><div class="gmeta">${data.length?`近10期倒 ${recent.filter(x=>!x.pass).length} 期／過 ${recent.filter(x=>x.pass).length} 期`:'尚無回測資料'}</div></div><span class="arrow">＋</span></div><div class="gbody"><div class="bars"><div class="bar one">第一柱 10支</div><div class="bar two">第二柱 14支</div><div class="bar three">第三柱 15支</div></div><div class="numbers">${g.map((col,j)=>`第${j+1}柱：${col.map(pad).join(', ')}`).join('<br>')}</div><div class="actions"><button class="small" data-copy="${groupText(g)}">複製立柱</button></div><details><summary>查看近10期逐期過倒紀錄</summary>${recent.length?recent.map(r=>`<div class="historyline"><span>${r.date}　${r.nums.map(pad).join(',')}</span><span class="state ${r.pass?'pass':'fail'}">${statusText(r)}（${r.hits.join('-')}）</span></div>`).join(''):'<div class="empty">尚無資料</div>'}</details><div class="hint">歷史總期數 ${data.length}｜總倒 ${c.totalFail}｜最長連倒 ${c.max}</div></div></article>`
+  return `<article class="group" id="grp${i+1}"><div class="ghead" data-toggle="${i+1}"><div><div class="gtitle">第 ${String(i+1).padStart(2,'0')} 組 <span class="gmeta">｜最長 ${c.max} 連倒・目前 ${c.current} 連倒</span></div><div class="gmeta">${data.length?`近10期倒 ${recent.filter(x=>!x.pass).length} 期／過 ${recent.filter(x=>x.pass).length} 期`:'尚無回測資料'}</div></div><span class="arrow">＋</span></div><div class="gbody"><div class="bars"><div class="bar one">第一柱 10支</div><div class="bar two">第二柱 14支</div><div class="bar three">第三柱 15支</div></div><div class="numbers">${g.map((col,j)=>`第${j+1}柱：${col.map(pad).join(', ')}`).join('<br>')}</div><div class="actions"><button class="small" data-copy="${groupText(g)}">複製立柱</button></div><details><summary>查看近10期逐期過倒紀錄</summary>${recent.length?recent.map(r=>`<div class="historyline"><span>${dateLabel(r.date)}　${r.nums.map(pad).join(',')}</span><span class="state ${r.pass?'pass':'fail'}">${statusText(r)}（${r.hits.join('-')}）</span></div>`).join(''):'<div class="empty">尚無資料</div>'}</details><div class="hint">歷史總期數 ${data.length}｜總倒 ${c.totalFail}｜最長連倒 ${c.max}</div></div></article>`
  }).join('');
  renderHistory();
 }
 function renderHistory(){
  const data=db[game].slice(0,showHistory?100:5);
- document.getElementById('historyList').innerHTML=data.length?`<details open><summary>已儲存獎號（${db[game].length}期）</summary>${data.map(d=>`<div class="historyitem"><span>${d.date}　${d.nums.map(pad).join(', ')}</span><button class="danger small" data-delete="${d.date}">刪除</button></div>`).join('')}</details>`:'<div class="empty">目前沒有歷史獎號。</div>';
+ document.getElementById('historyList').innerHTML=data.length?`<details open><summary>已儲存獎號（${db[game].length}期）</summary>${data.map(d=>`<div class="historyitem"><span>${dateLabel(d.date)}　${d.nums.map(pad).join(', ')}</span><button class="danger small" data-delete="${d.date}">刪除</button></div>`).join('')}</details>`:'<div class="empty">目前沒有歷史獎號。</div>';
 }
 async function copyText(t){try{await navigator.clipboard.writeText(t);alert('已複製：\\n'+t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove();alert('已複製：\\n'+t)}}
 document.addEventListener('click',e=>{
@@ -145,8 +150,28 @@ document.getElementById('addDraw').onclick=()=>addOne(document.getElementById('d
 document.getElementById('pasteFocus').onclick=()=>document.getElementById('bulkInput').focus();
 document.getElementById('importBulk').onclick=()=>{
  const lines=document.getElementById('bulkInput').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- let ok=0,bad=[];for(const line of lines){const x=parseLine(line);if(x){const idx=db[game].findIndex(d=>d.date===x.date);if(idx>=0)db[game][idx]=x;else db[game].push(x);ok++}else bad.push(line)}
- sortData();save();render();alert(`匯入完成：${ok}筆成功，${bad.length}筆無法辨識。`+(bad.length?'\\n未辨識：\\n'+bad.slice(0,5).join('\\n'):''));
+ const dated=lines.map(parseLine);
+ let ok=0,bad=[];
+ if(lines.length && dated.every(Boolean)){
+  for(const x of dated){const idx=db[game].findIndex(d=>d.date===x.date);if(idx>=0)db[game][idx]=x;else db[game].push(x);ok++}
+ }else{
+  // 福運長虹一鍵複製格式：每行只有5個號碼，第一行視為最新一期。
+  const rows=lines.map(line=>{
+   const ns=parseNums(line);
+   return ns.length===5 && new Set(ns).size===5 ? ns.sort((a,b)=>a-b) : null;
+  });
+  if(rows.length && rows.every(Boolean)){
+   if(!confirm('偵測到「每行只有5個號碼」的無日期格式。將依照貼上順序匯入（第一行視為最新一期）。因來源沒有日期，系統會標示未提供日期，不會猜測實際日期。是否繼續？'))return;
+   db[game]=rows.map((ns,i)=>({date:`0000-00-${String(rows.length-i).padStart(6,'0')}`,nums:ns}));
+   ok=rows.length;
+  }else{
+   bad=lines.filter((line,i)=>!dated[i]);
+   alert('資料格式無法辨識。請確認每行是「日期＋5個號碼」，或「單獨5個號碼」。\n無法辨識範例：\n'+bad.slice(0,5).join('\n'));
+   return;
+  }
+ }
+ sortData();save();render();
+ alert(`匯入完成：${ok}筆成功，${bad.length}筆無法辨識。`+(bad.length?'\n未辨識：\n'+bad.slice(0,5).join('\n'):''));
 };
 document.getElementById('copyHistory').onclick=()=>copyText([...db[game]].sort((a,b)=>a.date.localeCompare(b.date)).map(d=>`${d.date} ${d.nums.map(pad).join(',')}`).join('\\n'));
 document.getElementById('showHistory').onclick=()=>{showHistory=!showHistory;renderHistory();document.getElementById('showHistory').textContent=showHistory?'只顯示最近5期':'顯示最近歷史'};
