@@ -191,8 +191,26 @@ function getWeekNet(date){
  }
  return total;
 }
+// 每週只結轉一次：新的一週開始時，把上一週損益累加到上週結算累計。
+function ensureWeeklySettlement(today=localDateKey()){
+ const currentMonday=mondayOf(today);
+ const previousMonday=dateKeyOffset(currentMonday,-7);
+ if(!sixSettlement._meta)sixSettlement._meta={};
+ const marker=sixSettlement._meta.lastClosedWeek;
+ if(marker && marker>=previousMonday)return;
+ let weekToClose=marker?dateKeyOffset(marker,7):previousMonday;
+ let accumulated=Number(sixSettlement._meta.lastWeek)||0;
+ while(weekToClose<=previousMonday){
+  accumulated+=getWeekNet(weekToClose);
+  sixSettlement._meta.lastClosedWeek=weekToClose;
+  weekToClose=dateKeyOffset(weekToClose,7);
+ }
+ sixSettlement._meta.lastWeek=accumulated;
+ saveSixSettlement();
+}
 function renderSixSettlement(){
  const date=localDateKey();
+ ensureWeeklySettlement(date);
  const record=sixSettlement[date]||{};
  const weekNet=getWeekNet(date);
  const lastWeek=Number(sixSettlement._meta?.lastWeek)||0;
