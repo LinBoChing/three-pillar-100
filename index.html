@@ -195,7 +195,7 @@ function render(){
  const latestInput=document.getElementById('latestDateInput');
  if(latestInput){
   const latest=data[0]?.date||'';
-  latestInput.value=/^20\\d{2}-\\d{2}-\\d{2}$/.test(latest)?latest:'';
+  latestInput.value=/^20\d{2}-\d{2}-\d{2}$/.test(latest)?latest:'';
  }
  document.getElementById('groupCount').textContent='100';
  const ranked=fixedGroups.map((g,i)=>({g,i:i+1,c:calc(g,data)})).sort((a,b)=>b.c.max-a.c.max||b.c.current-a.c.current||b.c.rate-a.c.rate||a.i-b.i);
