@@ -48,7 +48,7 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
  <div class="stat latest-date-stat">
   <label for="latestDateInput">最新一期日期</label>
   <input type="date" id="latestDateInput" aria-label="輸入最新一期開獎日期">
-  <span>選好日期後，按下方「依最新日期補齊歷史日期」</span>
+  <span>選好日期後，按下方「依最新日期校正全部日期」</span>
  </div>
 </div>
 
@@ -58,7 +58,7 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
  <div class="formgrid"><input type="date" id="drawDate"><input id="drawNums" placeholder="例如：03,08,12,25,39"></div>
  <div class="actions"><button id="addDraw">新增／更新一期</button><button class="secondary" id="pasteFocus">貼上歷史資料</button></div>
  <textarea id="bulkInput" placeholder="在此貼上全部歷史獎號，例如：&#10;2026-12-26 03,08,12,25,39&#10;2026-12-25 01 07 15 22 36"></textarea>
- <div class="actions"><button id="importBulk">匯入並自動排序</button><button class="secondary" id="fillHistoryDates">依最新日期補齊歷史日期</button><button class="secondary" id="exportBackup">匯出備份 JSON</button><label class="filelabel secondary">匯入備份<input id="backupFile" type="file" accept=".json,application/json" hidden></label></div>
+ <div class="actions"><button id="importBulk">匯入並自動排序</button><button class="secondary" id="fillHistoryDates">依最新日期校正全部日期</button><button class="secondary" id="exportBackup">匯出備份 JSON</button><label class="filelabel secondary">匯入備份<input id="backupFile" type="file" accept=".json,application/json" hidden></label></div>
  <div class="actions"><button class="danger small" id="clearGame">清除此遊戲資料</button></div>
  <div id="historyList"></div>
 </section>
@@ -134,7 +134,7 @@ function sortData(){db[game].sort((a,b)=>b.date.localeCompare(a.date))}
 // 天天樂每日開獎；539 回推時跳過星期日。
 function backfillHistoryDates(latestDate){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(latestDate||'')) {
-  alert('請先在日期欄輸入最新一期的正確日期。');
+  alert('請先在上方日期欄輸入最新一期的正確日期。');
   return;
  }
  const parts=latestDate.split('-').map(Number);
@@ -142,32 +142,33 @@ function backfillHistoryDates(latestDate){
  if(cursor.getUTCFullYear()!==parts[0] || cursor.getUTCMonth()!==parts[1]-1 || cursor.getUTCDate()!==parts[2]){
   alert('日期無效，請重新選擇。'); return;
  }
- const undated=db[game]
-  .filter(d=>String(d.date).startsWith('0000-00-'))
-  .sort((a,b)=>Number(b.date.slice(8))-Number(a.date.slice(8)));
- if(!undated.length){
-  alert('目前沒有尚未補日期的歷史獎號。'); return;
+ if(!db[game].length){
+  alert('目前沒有歷史獎號可以補日期。'); return;
  }
- const label=game==='539'?'台灣539（自動跳過星期日）':'天天樂（每日開獎）';
- if(!confirm(`將以 ${latestDate} 作為最新一期日期，替 ${undated.length} 期歷史資料回推日期。\\n彩種：${label}\\n第一行資料會套用最新日期。確定執行？`)) return;
 
- for(let i=0;i<undated.length;i++){
-  // 最新一筆用輸入日期；其餘每筆往前推一個開獎日。
+ // 依目前畫面中的新到舊順序重排「全部」資料。
+ // 相同日期時保留原本陣列順序，避免把最新手動新增的一期排到舊資料後面。
+ const all=[...db[game]].sort((a,b)=>b.date.localeCompare(a.date));
+ const label=game==='539'?'台灣539（自動跳過星期日）':'天天樂（每日開獎）';
+ if(!confirm(`將以 ${latestDate} 作為第1筆（最新一期）的日期，重新校正全部 ${all.length} 期日期。\\n彩種：${label}\\n天天樂每日往前一天；539回推時跳過星期日。\\n這會修正重複日期，並重新排列所有期數日期。確定執行？`)) return;
+
+ for(let i=0;i<all.length;i++){
   if(i>0){
    do {
     cursor.setUTCDate(cursor.getUTCDate()-1);
    } while(game==='539' && cursor.getUTCDay()===0);
   }
-  undated[i].date=[
+  all[i].date=[
    cursor.getUTCFullYear(),
    String(cursor.getUTCMonth()+1).padStart(2,'0'),
    String(cursor.getUTCDate()).padStart(2,'0')
   ].join('-');
  }
+ db[game]=all;
  sortData();
  save();
  render();
- alert(`日期補齊完成！已更新 ${undated.length} 期。\\n最新一期：${latestDate}\\n最早一期：${undated[undated.length-1].date}`);
+ alert(`日期重新校正完成！共 ${all.length} 期，已消除重複日期。\\n最新一期：${all[0].date}\\n最早一期：${all[all.length-1].date}`);
 }
 function addOne(date,raw){
  const ns=parseNums(raw);if(!date||ns.length!==5||new Set(ns).size!==5){alert('請輸入日期及5個不重複的1～39號碼。');return false}
