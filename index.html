@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101a31">
-<meta name="description" content="天天樂與台灣539固定100組三柱立柱回測工具">
+<meta name="description" content="天天樂與台灣539固定300組三柱立柱回測工具">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<title>三柱百組回測系統</title>
+<title>三柱三百組回測系統</title>
 <style>
 :root{--bg:#0b1222;--panel:#131f35;--panel2:#1a2942;--line:#2b3b58;--text:#edf3ff;--muted:#9aabc5;--gold:#f5c45b;--teal:#28c5a0;--blue:#55a8ff;--red:#ff7777}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101a31,#0b1222 40%);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;padding:0 0 44px}
@@ -65,7 +65,7 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
 </head>
 <body>
 <header><div class="wrap">
-<h1>🏆 三柱百組回測系統</h1><div class="sub">固定 100 組・10／14／15 三柱・逐期過倒回測</div>
+<h1>🏆 三柱三百組回測系統</h1><div class="sub">固定 300 組・10／14／15 三柱・逐期過倒回測</div>
 <div class="tabs"><button class="tab active" data-game="daily">天天樂</button><button class="tab" data-game="539">台灣 539</button></div>
 </div></header>
 <main class="wrap">
@@ -114,7 +114,7 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
 
 <div class="stats">
  <div class="stat"><b id="drawCount">0</b><span>歷史期數</span></div>
- <div class="stat"><b id="groupCount">100</b><span>固定立柱組數</span></div>
+ <div class="stat"><b id="groupCount">300</b><span>固定立柱組數</span></div>
  <div class="stat latest-date-stat">
   <label for="latestDateInput">最新一期日期</label>
   <input type="date" id="latestDateInput" aria-label="輸入最新一期開獎日期">
@@ -139,7 +139,7 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
  <div id="topFive"><div class="empty">尚無歷史獎號，匯入資料後自動計算。</div></div>
 </section>
 
-<section class="sectionhead" style="margin:18px 2px 10px"><h2 style="font-size:16px;margin:0">③ 固定100組三柱立柱</h2><span class="hint">點擊展開／收合</span></section>
+<section class="sectionhead" style="margin:18px 2px 10px"><h2 style="font-size:16px;margin:0">③ 固定300組三柱立柱</h2><span class="hint">點擊展開／收合</span></section>
 <div class="groups" id="groups"></div>
 <div class="foot">資料保存在目前裝置的瀏覽器；建議定期匯出 JSON 備份。</div>
 </main>
@@ -274,7 +274,7 @@ let game='daily', showHistory=false;
 function rng(seed){let x=seed>>>0;return()=>{x+=0x6D2B79F5;let t=x;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 function makeGroups(){
  const rand=rng(5391039), out=[], seen=new Set();
- while(out.length<100){
+ while(out.length<300){
   const a=[...nums];for(let i=a.length-1;i>0;i--){let j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
   const g=[a.slice(0,10).sort((x,y)=>x-y),a.slice(10,24).sort((x,y)=>x-y),a.slice(24).sort((x,y)=>x-y)];
   const key=g.map(x=>x.join(',')).join('+');
@@ -393,7 +393,7 @@ function render(){
   const latest=data[0]?.date||'';
   latestInput.value=/^20\d{2}-\d{2}-\d{2}$/.test(latest)?latest:'';
  }
- document.getElementById('groupCount').textContent='100';
+ document.getElementById('groupCount').textContent='300';
  const ranked=fixedGroups.map((g,i)=>({g,i:i+1,c:calc(g,data)})).sort((a,b)=>b.c.current-a.c.current||b.c.max-a.c.max||b.c.rate-a.c.rate||a.i-b.i);
  const top=ranked.slice(0,5);
  document.getElementById('topFive').innerHTML=data.length?top.map(x=>`<div class="rankrow"><div class="ranknum">${String(x.i).padStart(2,'0')}</div><div><div class="ranktitle">第 ${String(x.i).padStart(2,'0')} 組・最新 ${x.c.current} 連倒</div><div class="rankmeta">歷史最長 ${x.c.max} 連倒｜歷史倒牌率 ${(x.c.rate*100).toFixed(1)}%</div><div class="rankmeta">${groupText(x.g)}</div></div><button class="small" data-copy="${groupText(x.g)}">複製</button></div>`).join(''):'<div class="empty">尚無歷史獎號，匯入資料後自動計算。</div>';
