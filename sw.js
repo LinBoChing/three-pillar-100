@@ -1,87 +1,77 @@
-const CACHE_NAME = 'threepillar100-v2';
+document.getElementById('importBulk').onclick = () => {
 
-const APP_FILES = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png'
-];
+  const raw = document.getElementById('bulkInput').value;
 
-// 安裝新版快取
-self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_FILES))
-      .then(() => self.skipWaiting())
-  );
-});
+  // 支援真正換行及文字形式的 \n
+  const normalized = raw
+    .replace(/\\r\\n/g, '\n')
+    .replace(/\\n/g, '\n')
+    .replace(/\r\n?/g, '\n');
 
-// 啟用新版並清除舊快取
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(
-        keys
-          .filter(key =>
-            key.startsWith('threepillar100-') &&
-            key !== CACHE_NAME
-          )
-          .map(key => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
-  );
-});
+  const lines = normalized
+    .split('\n')
+    .map(x => x.trim())
+    .filter(Boolean);
 
-// HTML 優先讀取網路最新版本
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  const url = new URL(request.url);
-
-  if (url.origin !== self.location.origin) return;
-
-  if (
-    request.mode === 'navigate' ||
-    url.pathname.endsWith('/index.html') ||
-    url.pathname.endsWith('.html')
-  ) {
-    event.respondWith(
-      fetch(request)
-        .then(response => {
-          const copy = response.clone();
-
-          caches.open(CACHE_NAME)
-            .then(cache => cache.put(request, copy));
-
-          return response;
-        })
-        .catch(() =>
-          caches.match(request)
-            .then(cached =>
-              cached || caches.match('./index.html')
-            )
-        )
-    );
-
+  if (!lines.length) {
+    alert('請先貼上歷史獎號');
     return;
   }
 
-  // 其他檔案使用快取優先
-  event.respondWith(
-    caches.match(request)
-      .then(cached => {
-        if (cached) return cached;
+  const dated = lines.map(parseLine);
+  let ok = 0;
 
-        return fetch(request).then(response => {
-          if (response.ok) {
-            const copy = response.clone();
+  // 有日期的格式
+  if (dated.every(Boolean)) {
 
-            caches.open(CACHE_NAME)
-              .then(cache => cache.put(request, copy));
-          }
+    for (const x of dated) {
+      const idx = db[game].findIndex(
+        d => d.date === x.date
+      );
 
-          return response;
-        });
-      })
-  );
-});
+      if (idx >= 0) {
+        db[game][idx] = x;
+      } else {
+        db[game].push(x);
+      }
+
+      ok++;
+    }
+
+  } else {
+
+    // 福運長虹純五碼格式
+    const rows = lines.map(line => {
+      const ns = parseNums(line);
+
+      return ns.length === 5 &&
+        new Set(ns).size === 5
+        ? ns.sort((a, b) => a - b)
+        : null;
+    });
+
+    if (!rows.every(Boolean)) {
+      alert('辨識失敗：每行必須有5個不重複的1～39號碼。');
+      return;
+    }
+
+    if (!confirm(
+      '成功辨識 ' + rows.length +
+      ' 期資料，第一行為最新一期，確定匯入？'
+    )) return;
+
+    db[game] = rows.map((ns, i) => ({
+      date: '0000-00-' +
+        String(rows.length - i).padStart(6, '0'),
+      nums: ns
+    }));
+
+    ok = rows.length;
+  }
+
+  sortData();
+  save();
+  render();
+
+  alert('匯入成功！共 ' + ok + ' 期。');
+};
