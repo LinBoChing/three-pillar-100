@@ -280,7 +280,7 @@ document.getElementById('importBulk').onclick=()=>{
 
   if(!rows.every(Boolean)){
    const bad=lines.filter((line,i)=>!dated[i] && !rows[i]);
-   alert('辨識失敗：共 '+bad.length+' 行格式不正確。每行必須是5個不重複的1～39號碼。\\n錯誤範例：\\n'+bad.slice(0,5).join('\\n'));
+   alert('辨識失敗：共 '+bad.length+' 行格式不正確。每行必須是5個不重複的1～39號碼。\\n錯誤範例：\\n'+bad.slice(0,5).join('\n'));
    return;
   }
 
