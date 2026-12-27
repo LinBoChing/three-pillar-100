@@ -299,7 +299,7 @@ document.getElementById('importBulk').onclick=()=>{
  render();
  alert('匯入成功！共 '+ok+' 期。');
 };
-document.getElementById('copyHistory').onclick=()=>copyText([...db[game]].sort((a,b)=>b.date.localeCompare(a.date)).map(d=>d.nums.map(pad).join(' ')).join('\\n'));
+document.getElementById('copyHistory').onclick=()=>copyText([...db[game]].sort((a,b)=>b.date.localeCompare(a.date)).map(d=>d.nums.map(pad).join(' ')).join('\n'));
 
 document.getElementById('clearGame').onclick=()=>{if(confirm(`確定清除${game==='daily'?'天天樂':'台灣539'}全部歷史資料？`)){db[game]=[];save();render()}};
 document.getElementById('exportBackup').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='三柱百組_歷史備份.json';a.click();URL.revokeObjectURL(a.href)};
