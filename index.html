@@ -149,29 +149,56 @@ document.addEventListener('click',e=>{
 document.getElementById('addDraw').onclick=()=>addOne(document.getElementById('drawDate').value,document.getElementById('drawNums').value);
 document.getElementById('pasteFocus').onclick=()=>document.getElementById('bulkInput').focus();
 document.getElementById('importBulk').onclick=()=>{
- const lines=document.getElementById('bulkInput').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const raw=document.getElementById('bulkInput').value;
+
+ // 同時支援真正換行，以及複製內容中的文字形式 \n / \r\n
+ const normalized=raw
+  .replace(/\\r\\n/g,'\n')
+  .replace(/\\n/g,'\n')
+  .replace(/\r\n?/g,'\n');
+
+ const lines=normalized.split('\n').map(x=>x.trim()).filter(Boolean);
+ if(!lines.length){alert('請先貼上歷史獎號。');return;}
+
  const dated=lines.map(parseLine);
- let ok=0,bad=[];
- if(lines.length && dated.every(Boolean)){
-  for(const x of dated){const idx=db[game].findIndex(d=>d.date===x.date);if(idx>=0)db[game][idx]=x;else db[game].push(x);ok++}
+ let ok=0;
+
+ // 格式一：日期＋五碼
+ if(dated.every(Boolean)){
+  for(const x of dated){
+   const idx=db[game].findIndex(d=>d.date===x.date);
+   if(idx>=0)db[game][idx]=x;
+   else db[game].push(x);
+   ok++;
+  }
  }else{
-  // 福運長虹一鍵複製格式：每行只有5個號碼，第一行視為最新一期。
+  // 格式二：每行只有五個號碼
   const rows=lines.map(line=>{
    const ns=parseNums(line);
-   return ns.length===5 && new Set(ns).size===5 ? ns.sort((a,b)=>a-b) : null;
+   return ns.length===5 && new Set(ns).size===5
+    ? ns.sort((a,b)=>a-b) : null;
   });
-  if(rows.length && rows.every(Boolean)){
-   if(!confirm('偵測到「每行只有5個號碼」的無日期格式。將依照貼上順序匯入（第一行視為最新一期）。因來源沒有日期，系統會標示未提供日期，不會猜測實際日期。是否繼續？'))return;
-   db[game]=rows.map((ns,i)=>({date:`0000-00-${String(rows.length-i).padStart(6,'0')}`,nums:ns}));
-   ok=rows.length;
-  }else{
-   bad=lines.filter((line,i)=>!dated[i]);
-   alert('資料格式無法辨識。請確認每行是「日期＋5個號碼」，或「單獨5個號碼」。\n無法辨識範例：\n'+bad.slice(0,5).join('\n'));
+
+  if(!rows.every(Boolean)){
+   const bad=lines.filter((line,i)=>!dated[i] && !rows[i]);
+   alert('辨識失敗：共 '+bad.length+' 行格式不正確。每行必須是5個不重複的1～39號碼。\\n錯誤範例：\\n'+bad.slice(0,5).join('\\n'));
    return;
   }
+
+  if(!confirm('已辨識 '+rows.length+' 期五碼資料。第一行視為最新一期。來源沒有日期，系統會保留期序但不虛構日期。是否匯入？'))return;
+
+  // 無日期的完整歷史資料取代該彩種舊資料，避免日期資料混合。
+  db[game]=rows.map((ns,i)=>({
+   date:'0000-00-'+String(rows.length-i).padStart(6,'0'),
+   nums:ns
+  }));
+  ok=rows.length;
  }
- sortData();save();render();
- alert(`匯入完成：${ok}筆成功，${bad.length}筆無法辨識。`+(bad.length?'\n未辨識：\n'+bad.slice(0,5).join('\n'):''));
+
+ sortData();
+ save();
+ render();
+ alert('匯入成功！共 '+ok+' 期。');
 };
 document.getElementById('copyHistory').onclick=()=>copyText([...db[game]].sort((a,b)=>a.date.localeCompare(b.date)).map(d=>`${d.date} ${d.nums.map(pad).join(',')}`).join('\\n'));
 document.getElementById('showHistory').onclick=()=>{showHistory=!showHistory;renderHistory();document.getElementById('showHistory').textContent=showHistory?'只顯示最近5期':'顯示最近歷史'};
