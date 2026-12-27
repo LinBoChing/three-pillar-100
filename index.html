@@ -34,6 +34,33 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
 
 .empty{color:var(--muted);font-size:12px;padding:12px 0}.foot{text-align:center;color:#6f819e;font-size:11px;margin:24px 0}
 @media(min-width:650px){.groups{grid-template-columns:1fr 1fr}.panel{padding:17px}.wrap{padding:0 20px}}
+
+.settle-six-grid{display:grid;grid-template-columns:1fr;gap:9px;margin:10px 0}
+.settle-six-card{display:block;background:#0a1425;border:1px solid #26364e;border-radius:11px;padding:10px}
+.settle-six-card span{display:block;font-size:11px;color:#aab8ca;margin:0 0 7px 1px}
+.settle-six-card input{display:block;width:100%;height:42px;box-sizing:border-box;text-align:center;font-size:17px;font-weight:800;color:#dce8f8;background:#02091a;border:1px solid #26364e;border-radius:9px;padding:8px 12px;font-variant-numeric:tabular-nums}
+.settle-six-card input:focus{outline:none;border-color:var(--gold)}
+.settle-six-card input[readonly]{color:#8fe0b4;background:#071426;border-color:#29445a;opacity:1}
+.settle-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.settle-note{font-size:10px;color:var(--muted);line-height:1.5;margin-top:8px}
+@media(min-width:650px){.settle-six-grid{grid-template-columns:1fr 1fr}}
+
+
+.week-action-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.week-details{margin-top:10px;padding:10px;background:#0a1425;border:1px solid #26364e;border-radius:11px}
+.week-details-head{font-size:12px;font-weight:700;color:#e5edf8;margin-bottom:8px}
+.week-edit-head,.week-edit-row{display:grid;grid-template-columns:minmax(76px,1.1fr) repeat(3,minmax(0,1fr));align-items:center;gap:5px}
+.week-edit-head{font-size:10px;color:#aab8ca;text-align:center;padding:3px 0 7px}
+.week-edit-head span:first-child{text-align:left}
+.week-edit-row{padding:7px 0;border-bottom:1px solid #26364e}
+.week-edit-row:last-of-type{border-bottom:0}
+.week-day-name{font-size:11px;color:#aab8ca;line-height:1.35}
+.week-day-name small{display:block;font-size:9px;color:#71839b;margin-top:2px}
+.week-edit-row input{width:100%;min-width:0;height:35px;box-sizing:border-box;text-align:center;font-size:12px;font-weight:700;color:#dce8f8;background:#02091a;border:1px solid #26364e;border-radius:7px;padding:4px 2px}
+.week-edit-row input:focus{outline:none;border-color:var(--gold)}
+.week-edit-foot{font-size:10px;color:#8fa0b5;line-height:1.5;margin-top:8px}
+@media(max-width:380px){.week-edit-head,.week-edit-row{grid-template-columns:minmax(66px,1fr) repeat(3,minmax(0,1fr));gap:3px}.week-day-name{font-size:10px}.week-edit-row input{font-size:11px}}
+
 </style>
 </head>
 <body>
@@ -42,6 +69,49 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
 <div class="tabs"><button class="tab active" data-game="daily">天天樂</button><button class="tab" data-game="539">台灣 539</button></div>
 </div></header>
 <main class="wrap">
+
+<section class="panel" id="settlementPanel">
+ <div class="sectionhead">
+  <h2>每日結算損益表</h2>
+  <span class="hint" id="settleDateLabel">今日帳</span>
+ </div>
+ <div class="settle-six-grid">
+  <label class="settle-six-card">
+   <span>天天樂損益</span>
+   <input type="number" inputmode="decimal" step="1" data-settle-field="daily" aria-label="天天樂損益">
+  </label>
+  <label class="settle-six-card">
+   <span>539損益</span>
+   <input type="number" inputmode="decimal" step="1" data-settle-field="539" aria-label="539損益">
+  </label>
+  <label class="settle-six-card">
+   <span>幫哥工作</span>
+   <input type="number" inputmode="decimal" step="1" data-settle-field="work" aria-label="幫哥工作">
+  </label>
+  <label class="settle-six-card">
+   <span>本週損益</span>
+   <input type="number" inputmode="decimal" step="1" data-settle-field="thisWeek" aria-label="本週損益" readonly>
+  </label>
+  <label class="settle-six-card">
+   <span>上週結算損益</span>
+   <input type="number" inputmode="decimal" step="1" data-settle-field="lastWeek" aria-label="上週結算損益">
+  </label>
+  <label class="settle-six-card">
+   <span>結算後累計</span>
+   <input type="number" inputmode="decimal" step="1" data-settle-field="afterSettlement" aria-label="結算後累計" readonly>
+  </label>
+ </div>
+ <div class="week-action-row">
+  <button type="button" class="secondary small" id="toggleWeekDetails" aria-expanded="false">展開本週</button>
+  <button type="button" class="primary small" id="copyWeekReport">複製本週損益</button>
+ </div>
+ <div id="weekDetails" class="week-details" hidden>
+  <div class="week-details-head">本週每日損益（可手動編輯）</div>
+  <div id="weekDayRows"></div>
+ </div>
+ <div class="settle-note">前三項每日手動輸入；本週損益及結算後累計自動計算。展開本週可逐日修正星期一至星期日損益。每日資料會自動保存。</div>
+</section>
+
 <div class="stats">
  <div class="stat"><b id="drawCount">0</b><span>歷史期數</span></div>
  <div class="stat"><b id="groupCount">100</b><span>固定立柱組數</span></div>
@@ -75,6 +145,112 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
 </main>
 <script>
 const KEY='threepillar100_v1';
+const SETTLEMENT_KEY='threepillar100_six_settlement_v1';
+function localDateKey(){
+ const d=new Date();
+ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function loadSixSettlement(){
+ try{
+  const v=JSON.parse(localStorage.getItem(SETTLEMENT_KEY)||'{}');
+  return v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+ }catch(e){return {}}
+}
+let sixSettlement=loadSixSettlement();
+// Preserve the manually entered prior-week settlement value from the earlier six-field version.
+if(!sixSettlement._meta || sixSettlement._meta.lastWeek===undefined){
+ const oldDates=Object.keys(sixSettlement).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort().reverse();
+ const oldDate=oldDates.find(k=>sixSettlement[k] && sixSettlement[k].lastWeek!==undefined);
+ if(oldDate){
+  if(!sixSettlement._meta)sixSettlement._meta={};
+  sixSettlement._meta.lastWeek=Number(sixSettlement[oldDate].lastWeek)||0;
+ }
+}
+function saveSixSettlement(){
+ try{localStorage.setItem(SETTLEMENT_KEY,JSON.stringify(sixSettlement));}
+ catch(e){alert('結算資料保存失敗，請檢查手機儲存空間。');}
+}
+function dateKeyOffset(date,days){
+ const d=new Date(date+'T12:00:00');d.setDate(d.getDate()+days);
+ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function mondayOf(date){
+ const d=new Date(date+'T12:00:00');
+ const offset=(d.getDay()+6)%7;
+ d.setDate(d.getDate()-offset);
+ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function amount(record,key){return Number(record?.[key])||0;}
+function dailyNet(record){return amount(record,'daily')+amount(record,'539')+amount(record,'work');}
+function getWeekNet(date){
+ const monday=mondayOf(date);
+ let total=0;
+ for(let i=0;i<7;i++){
+  const key=dateKeyOffset(monday,i);
+  total+=dailyNet(sixSettlement[key]);
+ }
+ return total;
+}
+function renderSixSettlement(){
+ const date=localDateKey();
+ const record=sixSettlement[date]||{};
+ const weekNet=getWeekNet(date);
+ const lastWeek=Number(sixSettlement._meta?.lastWeek)||0;
+ const after=lastWeek+weekNet;
+ document.getElementById('settleDateLabel').textContent=`今日帳・${date}`;
+ document.querySelectorAll('[data-settle-field]').forEach(input=>{
+  const field=input.dataset.settleField;
+  if(field==='thisWeek')input.value=weekNet;
+  else if(field==='afterSettlement')input.value=after;
+  else if(field==='lastWeek')input.value=lastWeek;
+  else input.value=record[field]??'';
+ });
+ const monday=mondayOf(date);
+ const dayNames=['星期一','星期二','星期三','星期四','星期五','星期六','星期日'];
+ const rows=document.getElementById('weekDayRows');
+ rows.innerHTML=`
+  <div class="week-edit-head"><span>日期</span><span>天天樂</span><span>539</span><span>幫哥工作</span></div>
+  ${dayNames.map((name,i)=>{
+   const key=dateKeyOffset(monday,i),day=sixSettlement[key]||{};
+   const isToday=key===date;
+   return `<div class="week-edit-row">
+    <div class="week-day-name">${name}${isToday?'（今天）':''}<small>${key}</small></div>
+    ${['daily','539','work'].map(field=>`<input type="number" inputmode="decimal" step="1" data-week-day="${key}" data-week-field="${field}" aria-label="${name}${field==='daily'?'天天樂':field==='539'?'539':'幫哥工作'}損益" value="${day[field]??''}">`).join('')}
+   </div>`;
+  }).join('')}
+  <div class="week-edit-foot">每日合計＝天天樂＋539＋幫哥工作；本週損益自動加總七日。</div>`;
+ rows.querySelectorAll('[data-week-day]').forEach(input=>{
+  // Save on commit/blur so the row is not re-rendered while the user is typing.
+  input.addEventListener('change',()=>saveWeekDay(input));
+ });
+}
+function saveSixField(input){
+ const field=input.dataset.settleField;
+ if(field==='thisWeek'||field==='afterSettlement')return;
+ if(field==='lastWeek'){
+  if(!sixSettlement._meta)sixSettlement._meta={};
+  sixSettlement._meta.lastWeek=input.value===''?0:Number(input.value)||0;
+ }else{
+  const date=localDateKey();
+  if(!sixSettlement[date])sixSettlement[date]={};
+  sixSettlement[date][field]=input.value===''?0:Number(input.value)||0;
+  delete sixSettlement[date].manualTotal;
+ }
+ saveSixSettlement();
+ renderSixSettlement();
+}
+function saveWeekDay(input){
+ const date=input.dataset.weekDay,field=input.dataset.weekField;
+ if(!sixSettlement[date])sixSettlement[date]={};
+ sixSettlement[date][field]=input.value===''?0:Number(input.value)||0;
+ if(date===localDateKey()){
+  const top=document.querySelector(`[data-settle-field="${field}"]`);
+  if(top)top.value=input.value;
+ }
+ saveSixSettlement();
+ renderSixSettlement();
+}
+
 const nums=Array.from({length:39},(_,i)=>i+1);
 let game='daily', showHistory=false;
 function rng(seed){let x=seed>>>0;return()=>{x+=0x6D2B79F5;let t=x;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
@@ -167,7 +343,8 @@ function backfillHistoryDates(latestDate){
  db[game]=all;
  sortData();
  save();
- render();
+ 
+render();
  alert(`日期重新校正完成！共 ${all.length} 期，已消除重複日期。\\n最新一期：${all[0].date}\\n最早一期：${all[all.length-1].date}`);
 }
 function addOne(date,raw){
@@ -305,6 +482,90 @@ document.getElementById('clearGame').onclick=()=>{if(confirm(`確定清除${game
 document.getElementById('exportBackup').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='三柱百組_歷史備份.json';a.click();URL.revokeObjectURL(a.href)};
 document.getElementById('backupFile').onchange=async e=>{try{const obj=JSON.parse(await e.target.files[0].text());if(!obj.daily||!obj['539'])throw Error();db=obj;save();render();alert('備份匯入完成')}catch(err){alert('備份格式錯誤')}e.target.value=''};
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+document.querySelectorAll('[data-settle-field]').forEach(input=>{
+ if(input.readOnly)return;
+ input.addEventListener('input',()=>saveSixField(input));
+ input.addEventListener('change',()=>saveSixField(input));
+});
+function signedMoney(value){
+ const n=Math.round(Number(value)||0);
+ return (n>0?'+':n<0?'-':'')+Math.abs(n).toLocaleString('en-US');
+}
+function shortDate(date){
+ const [y,m,d]=date.split('-');
+ return `${m}/${d}`;
+}
+function weekdayName(date){
+ const d=new Date(date+'T12:00:00');
+ return ['日','一','二','三','四','五','六'][d.getDay()];
+}
+function buildWeeklyReport(){
+ const today=localDateKey(),monday=mondayOf(today);
+ const dayNames=['週一','週二','週三','週四','週五','週六','週日'];
+ const lines=[
+  '📊 本週每日結算報表',
+  `期間：${shortDate(monday)}（星期一）～${shortDate(dateKeyOffset(monday,6))}（星期日）`,
+  ''
+ ];
+ let sumDaily=0,sum539=0,sumWork=0,hasDailyEntries=false;
+ for(let i=0;i<7;i++){
+  const date=dateKeyOffset(monday,i),record=sixSettlement[date]||{};
+  const daily=amount(record,'daily'),lotto539=amount(record,'539'),work=amount(record,'work');
+  const total=daily+lotto539+work;
+  if(daily===0&&lotto539===0&&work===0)continue;
+  hasDailyEntries=true;
+  sumDaily+=daily;sum539+=lotto539;sumWork+=work;
+  lines.push(`${shortDate(date)}（${dayNames[i]}）`);
+  if(daily!==0)lines.push(`天天樂：${signedMoney(daily)}`);
+  if(lotto539!==0)lines.push(`539：${signedMoney(lotto539)}`);
+  if(work!==0)lines.push(`幫哥工作：${signedMoney(work)}`);
+  if(total!==0)lines.push(`今日總計：${signedMoney(total)}`);
+  lines.push('────────────');
+  lines.push('');
+ }
+ const ballTotal=sumDaily+sum539;
+ const weekTotal=ballTotal+sumWork;
+ const lastWeek=Number(sixSettlement._meta?.lastWeek)||0;
+ lines.push('📌 本週分類結算');
+ if(sumDaily!==0)lines.push(`天天樂${signedMoney(sumDaily)}`);
+ if(sum539!==0)lines.push(`539${signedMoney(sum539)}`);
+ if(ballTotal!==0)lines.push(`彩球共${signedMoney(ballTotal)}`);
+ if(sumWork!==0)lines.push(`幫哥工作${signedMoney(sumWork)}`);
+ if(weekTotal!==0)lines.push(`本週共計${signedMoney(weekTotal)}`);
+ if(lastWeek!==0)lines.push(`上周盈虧${signedMoney(lastWeek)}`);
+ if(lastWeek+weekTotal!==0)lines.push(`整合結算上周盈虧${signedMoney(lastWeek+weekTotal)}`);
+ if(!hasDailyEntries && lastWeek===0)lines.push('本週尚無已編輯的損益項目。');
+ return lines.join('\n');
+}
+async function copyWeeklyReport(){
+ const text=buildWeeklyReport();
+ try{
+  if(navigator.clipboard && window.isSecureContext){
+   await navigator.clipboard.writeText(text);
+  }else{
+   const area=document.createElement('textarea');
+   area.value=text;area.style.position='fixed';area.style.opacity='0';
+   document.body.appendChild(area);area.select();
+   const ok=document.execCommand('copy');area.remove();
+   if(!ok)throw new Error('clipboard unavailable');
+  }
+  const button=document.getElementById('copyWeekReport');
+  button.textContent='已複製本週損益';
+  setTimeout(()=>button.textContent='複製本週損益',1500);
+ }catch(e){
+  alert('複製失敗，請確認瀏覽器剪貼簿權限後再試一次。');
+ }
+}
+const weekToggle=document.getElementById('toggleWeekDetails');
+const weekDetails=document.getElementById('weekDetails');
+document.getElementById('copyWeekReport').addEventListener('click',copyWeeklyReport);
+weekToggle.addEventListener('click',()=>{
+ const opening=weekDetails.hidden;
+ weekDetails.hidden=!opening;
+ weekToggle.textContent=opening?'收合本週':'展開本週';
+ weekToggle.setAttribute('aria-expanded',String(opening));
+});
+renderSixSettlement();
 render();
 </script>
 </body></html>
