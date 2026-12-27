@@ -15,6 +15,10 @@ header{padding:22px 16px 16px;background:linear-gradient(135deg,#15294b,#10182c)
 .wrap{max-width:900px;margin:auto;padding:0 14px}h1{font-size:22px;margin:0 0 6px;letter-spacing:.5px}.sub{color:var(--muted);font-size:12px}
 .tabs{display:flex;gap:8px;margin:16px 0 0}.tab{flex:1;border:1px solid var(--line);background:#101a2e;color:var(--muted);padding:11px;border-radius:12px;font-weight:700}.tab.active{background:var(--gold);color:#182033;border-color:var(--gold)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:15px 0}.stat,.panel,.group{background:rgba(19,31,53,.96);border:1px solid var(--line);border-radius:15px}.stat{padding:12px}.stat b{display:block;font-size:24px;color:var(--gold);font-variant-numeric:tabular-nums}.stat span{font-size:11px;color:var(--muted)}
+.latest-date-stat label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}
+.latest-date-stat input{width:100%;padding:6px 5px;font-size:12px;min-width:0}
+.latest-date-stat span{display:block;font-size:9px;line-height:1.35;margin-top:4px}
+
 .panel{padding:14px;margin:12px 0}.panel h2{font-size:16px;margin:0 0 12px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px}.hint{font-size:11px;color:var(--muted);line-height:1.55}
 button,.filelabel{border:0;border-radius:10px;padding:10px 12px;font-weight:700;background:var(--gold);color:#1a2232;cursor:pointer;font-size:13px}.secondary{background:#263955;color:var(--text);border:1px solid #3b5274}.danger{background:#4a2633;color:#ffd9df;border:1px solid #75404d}.small{padding:7px 10px;font-size:12px}
 input,textarea,select{width:100%;background:#0d1729;color:var(--text);border:1px solid #344865;border-radius:10px;padding:11px;font:inherit;font-size:14px;outline:none}textarea{min-height:108px;resize:vertical}.formgrid{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin:10px 0}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
@@ -22,6 +26,12 @@ input,textarea,select{width:100%;background:#0d1729;color:var(--text);border:1px
 .groups{display:grid;gap:9px}.group{overflow:hidden}.ghead{display:flex;align-items:center;justify-content:space-between;padding:12px;gap:8px;cursor:pointer}.gtitle{font-weight:800;font-size:14px}.gmeta{font-size:11px;color:var(--muted);margin-top:3px}.arrow{color:var(--gold);font-size:18px}.gbody{display:none;padding:0 12px 13px}.group.open .gbody{display:block}.bars{display:grid;grid-template-columns:10fr 14fr 15fr;gap:6px;margin:5px 0 10px}.bar{padding:8px 4px;border-radius:8px;text-align:center;font-size:11px;font-weight:800;color:#081321}.bar.one{background:#55a8ff}.bar.two{background:#28c5a0}.bar.three{background:#f5c45b}
 .numbers{font-size:12px;line-height:1.8;word-break:break-word;color:#dce7fa}.historyline{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid #283953;font-size:12px}.state.pass{color:#50d9b0;font-weight:800}.state.fail{color:#ff8888;font-weight:800}
 details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.historyitem{padding:8px 0;border-bottom:1px solid #283953;font-size:12px;display:flex;justify-content:space-between;gap:8px}
+.all-history{margin-top:8px}
+.all-history summary{list-style:none;display:flex;flex-direction:column;gap:7px;padding:9px 0;color:var(--gold);font-weight:700}
+.all-history summary::-webkit-details-marker{display:none}
+.latest-preview{font-size:12px;font-weight:500;color:var(--text);line-height:1.5}
+.all-history-list{max-height:560px;overflow:auto;border-top:1px solid var(--line);padding-top:4px}
+
 .empty{color:var(--muted);font-size:12px;padding:12px 0}.foot{text-align:center;color:#6f819e;font-size:11px;margin:24px 0}
 @media(min-width:650px){.groups{grid-template-columns:1fr 1fr}.panel{padding:17px}.wrap{padding:0 20px}}
 </style>
@@ -35,7 +45,11 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
 <div class="stats">
  <div class="stat"><b id="drawCount">0</b><span>歷史期數</span></div>
  <div class="stat"><b id="groupCount">100</b><span>固定立柱組數</span></div>
- <div class="stat"><b id="latestDate">—</b><span>最新日期</span></div>
+ <div class="stat latest-date-stat">
+  <label for="latestDateInput">最新一期日期</label>
+  <input type="date" id="latestDateInput" aria-label="輸入最新一期開獎日期">
+  <span>選好日期後，按下方「依最新日期補齊歷史日期」</span>
+ </div>
 </div>
 
 <section class="panel">
@@ -45,7 +59,7 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
  <div class="actions"><button id="addDraw">新增／更新一期</button><button class="secondary" id="pasteFocus">貼上歷史資料</button></div>
  <textarea id="bulkInput" placeholder="在此貼上全部歷史獎號，例如：&#10;2026-12-26 03,08,12,25,39&#10;2026-12-25 01 07 15 22 36"></textarea>
  <div class="actions"><button id="importBulk">匯入並自動排序</button><button class="secondary" id="fillHistoryDates">依最新日期補齊歷史日期</button><button class="secondary" id="exportBackup">匯出備份 JSON</button><label class="filelabel secondary">匯入備份<input id="backupFile" type="file" accept=".json,application/json" hidden></label></div>
- <div class="actions"><button class="secondary small" id="showHistory">顯示最近歷史</button><button class="danger small" id="clearGame">清除此遊戲資料</button></div>
+ <div class="actions"><button class="danger small" id="clearGame">清除此遊戲資料</button></div>
  <div id="historyList"></div>
 </section>
 
@@ -178,7 +192,11 @@ function statusText(r){return r.pass?'過':'倒'}
 function render(){
  if(!Array.isArray(db[game]))db[game]=[];const data=db[game];sortData();
  document.getElementById('drawCount').textContent=data.length;
- document.getElementById('latestDate').textContent=data[0]?dateLabel(data[0].date):'—';
+ const latestInput=document.getElementById('latestDateInput');
+ if(latestInput){
+  const latest=data[0]?.date||'';
+  latestInput.value=/^20\\d{2}-\\d{2}-\\d{2}$/.test(latest)?latest:'';
+ }
  document.getElementById('groupCount').textContent='100';
  const ranked=fixedGroups.map((g,i)=>({g,i:i+1,c:calc(g,data)})).sort((a,b)=>b.c.max-a.c.max||b.c.current-a.c.current||b.c.rate-a.c.rate||a.i-b.i);
  const top=ranked.slice(0,5);
@@ -191,8 +209,29 @@ function render(){
  renderHistory();
 }
 function renderHistory(){
- const data=db[game].slice(0,showHistory?100:5);
- document.getElementById('historyList').innerHTML=data.length?`<details open><summary>已儲存獎號（${db[game].length}期）</summary>${data.map(d=>`<div class="historyitem"><span>${dateLabel(d.date)}　${d.nums.map(pad).join(', ')}</span><button class="danger small" data-delete="${d.date}">刪除</button></div>`).join('')}</details>`:'<div class="empty">目前沒有歷史獎號。</div>';
+ const data=[...db[game]].sort((a,b)=>b.date.localeCompare(a.date));
+ const host=document.getElementById('historyList');
+ if(!data.length){
+  host.innerHTML='<div class="empty">目前沒有歷史獎號。</div>';
+  return;
+ }
+ const latest=data[0];
+ const latestText=`${dateLabel(latest.date)}　${latest.nums.map(pad).join(', ')}`;
+ host.innerHTML=`
+  <details class="all-history">
+   <summary>
+    <span>歷史獎號（共 ${data.length} 期）</span>
+    <span class="latest-preview">${latestText}</span>
+   </summary>
+   <div class="all-history-list">
+    ${data.map((d,i)=>`
+     <div class="historyitem">
+      <span>${i+1}. ${dateLabel(d.date)}　${d.nums.map(pad).join(', ')}</span>
+      <button class="danger small" data-delete="${d.date}">刪除</button>
+     </div>
+    `).join('')}
+   </div>
+  </details>`;
 }
 async function copyText(t){try{await navigator.clipboard.writeText(t);alert('已複製：\\n'+t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove();alert('已複製：\\n'+t)}}
 document.addEventListener('click',e=>{
@@ -202,7 +241,10 @@ document.addEventListener('click',e=>{
  const del=e.target.closest('[data-delete]');if(del){db[game]=db[game].filter(x=>x.date!==del.dataset.delete);save();render()}
 });
 document.getElementById('addDraw').onclick=()=>addOne(document.getElementById('drawDate').value,document.getElementById('drawNums').value);
-document.getElementById('fillHistoryDates').onclick=()=>backfillHistoryDates(document.getElementById('drawDate').value);
+document.getElementById('fillHistoryDates').onclick=()=>backfillHistoryDates(document.getElementById('latestDateInput').value);
+document.getElementById('latestDateInput').addEventListener('change',e=>{
+ document.getElementById('drawDate').value=e.target.value;
+});
 document.getElementById('pasteFocus').onclick=()=>document.getElementById('bulkInput').focus();
 document.getElementById('importBulk').onclick=()=>{
  const raw=document.getElementById('bulkInput').value;
@@ -257,7 +299,7 @@ document.getElementById('importBulk').onclick=()=>{
  alert('匯入成功！共 '+ok+' 期。');
 };
 document.getElementById('copyHistory').onclick=()=>copyText([...db[game]].sort((a,b)=>a.date.localeCompare(b.date)).map(d=>`${d.date} ${d.nums.map(pad).join(',')}`).join('\\n'));
-document.getElementById('showHistory').onclick=()=>{showHistory=!showHistory;renderHistory();document.getElementById('showHistory').textContent=showHistory?'只顯示最近5期':'顯示最近歷史'};
+
 document.getElementById('clearGame').onclick=()=>{if(confirm(`確定清除${game==='daily'?'天天樂':'台灣539'}全部歷史資料？`)){db[game]=[];save();render()}};
 document.getElementById('exportBackup').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='三柱百組_歷史備份.json';a.click();URL.revokeObjectURL(a.href)};
 document.getElementById('backupFile').onchange=async e=>{try{const obj=JSON.parse(await e.target.files[0].text());if(!obj.daily||!obj['539'])throw Error();db=obj;save();render();alert('備份匯入完成')}catch(err){alert('備份格式錯誤')}e.target.value=''};
