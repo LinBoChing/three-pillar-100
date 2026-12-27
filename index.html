@@ -64,8 +64,8 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
 </section>
 
 <section class="panel">
- <div class="sectionhead"><h2>② 回測連續倒牌前五名</h2><span class="hint">按歷史最長連倒排序</span></div>
- <div class="hint">回測每一期：三柱各至少中 1 號＝過；任一柱 0 號＝倒。排名依「歷史最長連續倒期數」由高至低，同分再比較目前連倒與總倒牌率。</div>
+ <div class="sectionhead"><h2>② 最新連續倒牌前五名</h2><span class="hint">以最新一期往回連倒期數排序</span></div>
+ <div class="hint">回測每一期：三柱各至少中 1 號＝過；任一柱 0 號＝倒。排名依「截至最新一期的連續倒期數」由高至低；同分時再比較歷史最長連倒及歷史倒牌率。</div>
  <div id="topFive"><div class="empty">尚無歷史獎號，匯入資料後自動計算。</div></div>
 </section>
 
@@ -199,9 +199,9 @@ function render(){
   latestInput.value=/^20\d{2}-\d{2}-\d{2}$/.test(latest)?latest:'';
  }
  document.getElementById('groupCount').textContent='100';
- const ranked=fixedGroups.map((g,i)=>({g,i:i+1,c:calc(g,data)})).sort((a,b)=>b.c.max-a.c.max||b.c.current-a.c.current||b.c.rate-a.c.rate||a.i-b.i);
+ const ranked=fixedGroups.map((g,i)=>({g,i:i+1,c:calc(g,data)})).sort((a,b)=>b.c.current-a.c.current||b.c.max-a.c.max||b.c.rate-a.c.rate||a.i-b.i);
  const top=ranked.slice(0,5);
- document.getElementById('topFive').innerHTML=data.length?top.map(x=>`<div class="rankrow"><div class="ranknum">${String(x.i).padStart(2,'0')}</div><div><div class="ranktitle">第 ${String(x.i).padStart(2,'0')} 組・最長 ${x.c.max} 連倒</div><div class="rankmeta">目前 ${x.c.current} 連倒｜歷史倒牌率 ${(x.c.rate*100).toFixed(1)}%</div><div class="rankmeta">${groupText(x.g)}</div></div><button class="small" data-copy="${groupText(x.g)}">複製</button></div>`).join(''):'<div class="empty">尚無歷史獎號，匯入資料後自動計算。</div>';
+ document.getElementById('topFive').innerHTML=data.length?top.map(x=>`<div class="rankrow"><div class="ranknum">${String(x.i).padStart(2,'0')}</div><div><div class="ranktitle">第 ${String(x.i).padStart(2,'0')} 組・最新 ${x.c.current} 連倒</div><div class="rankmeta">歷史最長 ${x.c.max} 連倒｜歷史倒牌率 ${(x.c.rate*100).toFixed(1)}%</div><div class="rankmeta">${groupText(x.g)}</div></div><button class="small" data-copy="${groupText(x.g)}">複製</button></div>`).join(''):'<div class="empty">尚無歷史獎號，匯入資料後自動計算。</div>';
  document.getElementById('groups').innerHTML=fixedGroups.map((g,i)=>{
   const c=calc(g,data), recent=c.records.slice(-10).reverse();
   const last=data.length?c.records[c.records.length-1]:null;
