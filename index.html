@@ -75,7 +75,22 @@ function makeGroups(){
  return out
 }
 const fixedGroups=makeGroups();
-function load(){try{return JSON.parse(localStorage.getItem(KEY))||{daily:[],539:[]}}catch(e){return{daily:[],539:[]}}}
+function load(){
+ const empty={daily:[],'539':[]};
+ try{
+  const saved=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(!saved || typeof saved!=='object')return empty;
+  for(const key of ['daily','539']){
+   if(!Array.isArray(saved[key]))saved[key]=[];
+   saved[key]=saved[key].filter(d=>
+    d && typeof d.date==='string' &&
+    Array.isArray(d.nums) && d.nums.length===5 &&
+    d.nums.every(n=>Number.isInteger(n)&&n>=1&&n<=39)
+   );
+  }
+  return saved;
+ }catch(e){return empty}
+}
 let db=load();
 function save(){localStorage.setItem(KEY,JSON.stringify(db))}
 const pad=n=>String(n).padStart(2,'0');
@@ -121,11 +136,11 @@ function calc(g,data){
 }
 function statusText(r){return r.pass?'過':'倒'}
 function render(){
- const data=db[game];sortData();
+ if(!Array.isArray(db[game]))db[game]=[];const data=db[game];sortData();
  document.getElementById('drawCount').textContent=data.length;
  document.getElementById('latestDate').textContent=data[0]?dateLabel(data[0].date):'—';
  document.getElementById('groupCount').textContent='100';
- const ranked=fixedGroups.map((g,i)=>({g,i+1,c:calc(g,data)})).sort((a,b)=>b.c.max-a.c.max||b.c.current-a.c.current||b.c.rate-a.c.rate||a.i-b.i);
+ const ranked=fixedGroups.map((g,i)=>({g,i:i+1,c:calc(g,data)})).sort((a,b)=>b.c.max-a.c.max||b.c.current-a.c.current||b.c.rate-a.c.rate||a.i-b.i);
  const top=ranked.slice(0,5);
  document.getElementById('topFive').innerHTML=data.length?top.map(x=>`<div class="rankrow"><div class="ranknum">${String(x.i).padStart(2,'0')}</div><div><div class="ranktitle">第 ${String(x.i).padStart(2,'0')} 組・最長 ${x.c.max} 連倒</div><div class="rankmeta">目前 ${x.c.current} 連倒｜歷史倒牌率 ${(x.c.rate*100).toFixed(1)}%</div><div class="rankmeta">${groupText(x.g)}</div></div><button class="small" data-copy="${groupText(x.g)}">複製</button></div>`).join(''):'<div class="empty">尚無歷史獎號，匯入資料後自動計算。</div>';
  document.getElementById('groups').innerHTML=fixedGroups.map((g,i)=>{
