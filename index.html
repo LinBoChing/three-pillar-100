@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101a31">
-<meta name="description" content="天天樂與台灣539固定5000組三柱立柱回測工具">
+<meta name="description" content="天天樂與台灣539固定十萬組三柱立柱回測工具">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<title>三柱五千組回測系統</title>
+<title>三柱十萬組回測系統</title>
 <style>
 :root{--bg:#0b1222;--panel:#131f35;--panel2:#1a2942;--line:#2b3b58;--text:#edf3ff;--muted:#9aabc5;--gold:#f5c45b;--teal:#28c5a0;--blue:#55a8ff;--red:#ff7777}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101a31,#0b1222 40%);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;padding:0 0 44px}
@@ -65,7 +65,7 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
 </head>
 <body>
 <header><div class="wrap">
-<h1>🏆 三柱五千組回測系統</h1><div class="sub">固定 5000 組・10／14／15 三柱・逐期過倒回測</div>
+<h1>🏆 三柱十萬組回測系統</h1><div class="sub">固定 100,000 組・10／14／15 三柱・逐期過倒回測</div>
 <div class="tabs"><button class="tab active" data-game="daily">天天樂</button><button class="tab" data-game="539">台灣 539</button></div>
 </div></header>
 <main class="wrap">
@@ -114,7 +114,7 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
 
 <div class="stats">
  <div class="stat"><b id="drawCount">0</b><span>歷史期數</span></div>
- <div class="stat"><b id="groupCount">5000</b><span>固定立柱組數</span></div>
+ <div class="stat"><b id="groupCount">100000</b><span>固定底層組數</span></div>
  <div class="stat latest-date-stat">
   <label for="latestDateInput">最新一期日期</label>
   <input type="date" id="latestDateInput" aria-label="輸入最新一期開獎日期">
@@ -139,13 +139,11 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
  <div id="topFive"><div class="empty">尚無歷史獎號，匯入資料後自動計算。</div></div>
 </section>
 
-<section class="sectionhead" style="margin:18px 2px 10px"><h2 style="font-size:16px;margin:0">③ 固定5000組三柱立柱</h2><span class="hint">點擊展開／收合</span></section>
-<div class="pagebar" id="groupPager">
- <button class="small" id="prevPage" type="button">上一頁</button>
- <span id="pageInfo">第 1 / 50 頁（每頁100組）</span>
- <button class="small" id="nextPage" type="button">下一頁</button>
-</div>
-<div class="groups" id="groups"></div>
+<section class="panel">
+  <div class="sectionhead"><h2>③ 固定十萬組底層資料</h2><span class="hint">不展開、不顯示</span></div>
+  <div class="hint">底層固定100,000組，使用固定亂數種子建立；每次開啟都會重現完全相同的組合。前5,000組與舊版順序及內容一致。天天樂與539共用同一套組合，只分別回測及排名。畫面只顯示完整回測後的前五名。</div>
+  <div id="poolStatus" class="hint" role="status">固定組合尚未初始化。</div>
+ </section>
 <div class="foot">資料保存在目前裝置的瀏覽器；建議定期匯出 JSON 備份。</div>
 </main>
 <script>
@@ -276,151 +274,202 @@ function saveWeekDay(input){
 
 const nums=Array.from({length:39},(_,i)=>i+1);
 let game='daily', showHistory=false;
+const FIXED_GROUP_COUNT=100000;
+const FIXED_SEED=5391039;
+const WORKER_CODE = `
+let fixedPool=null;
+const COUNT=100000, SEED=5391039;
 function rng(seed){let x=seed>>>0;return()=>{x+=0x6D2B79F5;let t=x;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
-function makeGroups(){
- const rand=rng(5391039), out=[], seen=new Set();
- while(out.length<5000){
-  const a=[...nums];for(let i=a.length-1;i>0;i--){let j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
-  const g=[a.slice(0,10).sort((x,y)=>x-y),a.slice(10,24).sort((x,y)=>x-y),a.slice(24).sort((x,y)=>x-y)];
-  const key=g.map(x=>x.join(',')).join('+');
-  if(!seen.has(key)){seen.add(key);out.push(g)}
+function generatePool(){
+ const rand=rng(SEED), pool=new Uint8Array(COUNT*39), seen=new Set();
+ for(let i=0;i<COUNT;){
+  const a=Array.from({length:39},(_,n)=>n+1);
+  for(let j=38;j>0;j--){const k=Math.floor(rand()*(j+1));[a[j],a[k]]=[a[k],a[j]]}
+  const c1=a.slice(0,10).sort((x,y)=>x-y);
+  const c2=a.slice(10,24).sort((x,y)=>x-y);
+  const c3=a.slice(24).sort((x,y)=>x-y);
+  const key=c1.join(',')+'+'+c2.join(',')+'+'+c3.join(',');
+  if(seen.has(key))continue;
+  seen.add(key);
+  const off=i*39;
+  pool.set(c1,off);pool.set(c2,off+10);pool.set(c3,off+24);
+  i++;
+  if(i%5000===0)postMessage({type:'progress',phase:'generate',done:i,total:COUNT});
  }
- return out
+ return pool;
 }
-const fixedGroups=makeGroups();
-function load(){
- const empty={daily:[],'539':[]};
- try{
-  const saved=JSON.parse(localStorage.getItem(KEY)||'null');
-  if(!saved || typeof saved!=='object')return empty;
-  for(const key of ['daily','539']){
-   if(!Array.isArray(saved[key]))saved[key]=[];
-   saved[key]=saved[key].filter(d=>
-    d && typeof d.date==='string' &&
-    Array.isArray(d.nums) && d.nums.length===5 &&
-    d.nums.every(n=>Number.isInteger(n)&&n>=1&&n<=39)
-   );
+function masksFromNumbers(ns){
+ let lo=0,hi=0;
+ for(const n of ns){if(n<=32)lo|=(1<<(n-1));else hi|=(1<<(n-33))}
+ return [lo>>>0,hi>>>0];
+}
+function hasHit(g,off,len,draw){
+ let lo=0,hi=0;
+ for(let j=0;j<len;j++){const n=g[off+j];if(n<=32)lo|=(1<<(n-1));else hi|=(1<<(n-33))}
+ return (((lo>>>0)&draw[0])!==0)||(((hi>>>0)&draw[1])!==0);
+}
+function better(a,b){
+ return !b || a.current>b.current ||
+  (a.current===b.current && (a.max>b.max ||
+  (a.max===b.max && a.totalFail>b.totalFail) ||
+  (a.max===b.max && a.totalFail===b.totalFail && a.index<b.index)));
+}
+function rankPool(pool,data){
+ const draws=data.slice().reverse().map(d=>({date:d.date,nums:d.nums,m:masksFromNumbers(d.nums)}));
+ const best=[];
+ for(let i=0;i<COUNT;i++){
+  const off=i*39;
+  let current=0,max=0,totalFail=0;
+  for(const d of draws){
+   const h1=hasHit(pool,off,10,d.m);
+   const h2=hasHit(pool,off+10,14,d.m);
+   const h3=hasHit(pool,off+24,15,d.m);
+   if(h1&&h2&&h3)current=0;
+   else{current++;totalFail++;if(current>max)max=current}
   }
-  return saved;
- }catch(e){return empty}
+  const item={index:i+1,current,max,totalFail,rate:draws.length?totalFail/draws.length:0,off};
+  let pos=best.findIndex(x=>better(item,x));
+  if(pos<0){if(best.length<5)best.push(item)}
+  else{best.splice(pos,0,item);if(best.length>5)best.pop()}
+  if((i+1)%5000===0)postMessage({type:'progress',phase:'rank',done:i+1,total:COUNT});
+ }
+ const result=best.map(x=>{
+  const g=Array.from(pool.slice(x.off,x.off+39));
+  let streak=0,records=[];
+  for(const d of draws){
+   const h1=hasHit(g,0,10,d.m),h2=hasHit(g,10,14,d.m),h3=hasHit(g,24,15,d.m);
+   const pass=h1&&h2&&h3;
+   if(pass)streak=0;else streak++;
+   records.push({date:d.date,pass,hits:[h1?1:0,h2?1:0,h3?1:0],streak,nums:d.nums});
+   if(records.length>10)records.shift();
+  }
+  return {index:x.index,current:x.current,max:x.max,totalFail:x.totalFail,rate:x.rate,g,records};
+ });
+ return result;
 }
-let db=load();
-function save(){localStorage.setItem(KEY,JSON.stringify(db))}
-const pad=n=>String(n).padStart(2,'0');
+const DB_NAME='threepillar-fixed-pool-db';
+const STORE_NAME='fixed-groups';
+const POOL_KEY='v1-10-14-15-100000-seed5391039';
+let poolPromise=null;
+function openPoolDb(){
+ return new Promise((resolve,reject)=>{
+  if(typeof indexedDB==='undefined'){reject(new Error('IndexedDB unavailable'));return}
+  const req=indexedDB.open(DB_NAME,1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(STORE_NAME))db.createObjectStore(STORE_NAME)};
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||new Error('IndexedDB open failed'));
+ });
+}
+async function readSavedPool(){
+ const db=await openPoolDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE_NAME,'readonly'),req=tx.objectStore(STORE_NAME).get(POOL_KEY);
+  req.onsuccess=()=>{const value=req.result;db.close();resolve(value instanceof ArrayBuffer&&value.byteLength===COUNT*39?new Uint8Array(value):null)};
+  req.onerror=()=>{db.close();reject(req.error||new Error('IndexedDB read failed'))};
+ });
+}
+async function savePool(pool){
+ const db=await openPoolDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE_NAME,'readwrite');
+  tx.objectStore(STORE_NAME).put(pool.buffer.slice(0),POOL_KEY);
+  tx.oncomplete=()=>{db.close();resolve(true)};
+  tx.onerror=()=>{db.close();reject(tx.error||new Error('IndexedDB save failed'))};
+  tx.onabort=()=>{db.close();reject(tx.error||new Error('IndexedDB save aborted'))};
+ });
+}
+async function ensureFixedPool(){
+ if(fixedPool)return fixedPool;
+ if(!poolPromise)poolPromise=(async()=>{
+  try{
+   const saved=await readSavedPool();
+   if(saved){postMessage({type:'poolReady',count:COUNT,seed:SEED,restored:true});return saved}
+  }catch(e){postMessage({type:'storageWarning',message:'無法讀取本機組合快取，將以固定種子重建相同組合。'})}
+  postMessage({type:'progress',phase:'generate',done:0,total:COUNT});
+  const pool=generatePool();
+  try{await savePool(pool);postMessage({type:'poolReady',count:COUNT,seed:SEED,saved:true})}
+  catch(e){postMessage({type:'poolReady',count:COUNT,seed:SEED,saved:false});postMessage({type:'storageWarning',message:'本機儲存空間無法保存組合快取；本次仍使用固定種子，重新開啟時會重現完全相同的組合。'})}
+  return pool;
+ })();
+ fixedPool=await poolPromise;
+ return fixedPool;
+}
+onmessage=async e=>{
+ const {data,request}=e.data||{};
+ try{
+  const pool=await ensureFixedPool();
+  const result=rankPool(pool,data||[]);
+  postMessage({type:'result',result,count:COUNT,seed:SEED,request});
+ }catch(err){postMessage({type:'error',message:String(err&&err.message||err),request})}
+};
+`;
+let rankingWorker=null, workerUrl=null, rankRequest=0;
+function getRankingWorker(){
+ if(rankingWorker)return rankingWorker;
+ const blob=new Blob([WORKER_CODE],{type:'text/javascript'});
+ workerUrl=URL.createObjectURL(blob);
+ rankingWorker=new Worker(workerUrl);
+ rankingWorker.onmessage=e=>{
+  const msg=e.data||{};
+  if(msg.type==='progress'){
+   const status=document.getElementById('poolStatus');
+   if(status)status.textContent=msg.phase==='generate'
+    ?`正在建立固定底層組合：${msg.done.toLocaleString()} / ${msg.total.toLocaleString()}`
+    :`固定十萬組已就緒，正在背景回測：${msg.done.toLocaleString()} / ${msg.total.toLocaleString()}`;
+  }else if(msg.type==='poolReady'){
+   const status=document.getElementById('poolStatus');
+   if(status)status.textContent=msg.restored?'已從手機本機資料庫讀取固定100,000組；組合未重新抽選。':'固定100,000組已建立'+(msg.saved?'並保存至手機本機資料庫':'')+'；固定種子 5391039。';
+  }else if(msg.type==='storageWarning'){
+   const status=document.getElementById('poolStatus');
+   if(status)status.textContent=msg.message;
+  }else if(msg.type==='result'){
+   if(msg.request!==undefined && msg.request!==rankRequest)return;
+   const status=document.getElementById('poolStatus');
+   if(status)status.textContent='固定100,000組底層資料已就緒；本次完整回測完成。組合不會每日變動。';
+   showTopFive(msg.result);
+  }else if(msg.type==='error'){
+   document.getElementById('topFive').innerHTML='<div class="empty">背景回測發生錯誤：'+String(msg.message).replace(/[<>&"]/g,'')+'</div>';
+  }
+ };
+ return rankingWorker;
+}
+function pad(n){return String(n).padStart(2,'0')}
 function dateLabel(date){
  if(String(date).startsWith('0000-00-')) return `未提供日期・第${Number(String(date).slice(8))}筆`;
  return date;
 }
-
-function groupText(g){return g.map(col=>col.map(pad).join(',')).join('+')}
-function parseNums(s){return (s.match(/\d{1,2}/g)||[]).map(Number).filter(n=>n>=1&&n<=39)}
-function parseDate(s){
- let m=s.match(/(20\d{2})[-/.年]?(\d{1,2})[-/.月]?(\d{1,2})日?/);
- if(!m)return null;return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`
+function groupText(g){return [g.slice(0,10),g.slice(10,24),g.slice(24,39)].map(col=>col.map(pad).join(',')).join('+')}
+function showTopFive(top){
+ const host=document.getElementById('topFive');
+ if(!db[game].length){host.innerHTML='<div class="empty">尚無歷史獎號，匯入資料後自動計算。</div>';return}
+ host.innerHTML=top.map(x=>{
+  const recent=x.records.slice().reverse();
+  const text=groupText(x.g);
+  return `<div class="rankrow"><div class="ranknum">${String(x.index).padStart(6,'0')}</div><div><div class="ranktitle">第 ${String(x.index).padStart(6,'0')} 組・最新 ${x.current} 連倒</div><div class="rankmeta">歷史最長 ${x.max} 連倒｜歷史倒牌率 ${(x.rate*100).toFixed(1)}%</div><div class="rankmeta">${text}</div></div><button class="small" data-copy="${text}">複製</button></div>`;
+ }).join('');
 }
-function parseLine(line){
- const date=parseDate(line);if(!date)return null;
- const rest=line.replace(/20\d{2}[-/.年]?\d{1,2}[-/.月]?\d{1,2}日?/,' ');
- const ns=parseNums(rest);
- if(ns.length<5)return null;
- const five=ns.slice(-5);
- if(new Set(five).size!==5)return null;
- return {date,nums:five.sort((a,b)=>a-b)}
-}
-function sortData(){db[game].sort((a,b)=>b.date.localeCompare(a.date))}
-
-// 以輸入的最新一期日期，替無日期的歷史資料由新到舊補上日期。
-// 天天樂每日開獎；539 回推時跳過星期日。
-function backfillHistoryDates(latestDate){
- if(!/^\d{4}-\d{2}-\d{2}$/.test(latestDate||'')) {
-  alert('請先在上方日期欄輸入最新一期的正確日期。');
-  return;
- }
- const parts=latestDate.split('-').map(Number);
- let cursor=new Date(Date.UTC(parts[0],parts[1]-1,parts[2]));
- if(cursor.getUTCFullYear()!==parts[0] || cursor.getUTCMonth()!==parts[1]-1 || cursor.getUTCDate()!==parts[2]){
-  alert('日期無效，請重新選擇。'); return;
- }
- if(!db[game].length){
-  alert('目前沒有歷史獎號可以補日期。'); return;
- }
-
- // 依目前畫面中的新到舊順序重排「全部」資料。
- // 相同日期時保留原本陣列順序，避免把最新手動新增的一期排到舊資料後面。
- const all=[...db[game]].sort((a,b)=>b.date.localeCompare(a.date));
- const label=game==='539'?'台灣539（自動跳過星期日）':'天天樂（每日開獎）';
- if(!confirm(`將以 ${latestDate} 作為第1筆（最新一期）的日期，重新校正全部 ${all.length} 期日期。\\n彩種：${label}\\n天天樂每日往前一天；539回推時跳過星期日。\\n這會修正重複日期，並重新排列所有期數日期。確定執行？`)) return;
-
- for(let i=0;i<all.length;i++){
-  if(i>0){
-   do {
-    cursor.setUTCDate(cursor.getUTCDate()-1);
-   } while(game==='539' && cursor.getUTCDay()===0);
-  }
-  all[i].date=[
-   cursor.getUTCFullYear(),
-   String(cursor.getUTCMonth()+1).padStart(2,'0'),
-   String(cursor.getUTCDate()).padStart(2,'0')
-  ].join('-');
- }
- db[game]=all;
- sortData();
- save();
- 
-render();
- alert(`日期重新校正完成！共 ${all.length} 期，已消除重複日期。\\n最新一期：${all[0].date}\\n最早一期：${all[all.length-1].date}`);
-}
-function addOne(date,raw){
- const ns=parseNums(raw);if(!date||ns.length!==5||new Set(ns).size!==5){alert('請輸入日期及5個不重複的1～39號碼。');return false}
- const item={date,nums:ns.sort((a,b)=>a-b)};
- const idx=db[game].findIndex(x=>x.date===date);
- if(idx>=0)db[game][idx]=item;else db[game].push(item);
- sortData();save();render();return true
-}
-function calc(g,data){
- let streak=0,max=0,totalFail=0,records=[];
- // data 已按日期新到舊；反向走訪即可由舊到新，避免每組重複排序全部歷史資料。
- for(let i=data.length-1;i>=0;i--){
-  const d=data[i];
-  let h1=0,h2=0,h3=0;
-  for(const n of d.nums){
-   if(g[0].includes(n))h1++;
-   else if(g[1].includes(n))h2++;
-   else if(g[2].includes(n))h3++;
-  }
-  const hits=[h1,h2,h3],pass=hits.every(x=>x>=1);
-  if(pass)streak=0;else{streak++;totalFail++;if(streak>max)max=streak}
-  records.push({date:d.date,pass,hits,streak,nums:d.nums});
-  if(records.length>10)records.shift();
- }
- return {records,max,current:streak,totalFail,rate:data.length?totalFail/data.length:0}
-}
-function statusText(r){return r.pass?'過':'倒'}
-let groupPage=0;
-const GROUPS_PER_PAGE=100;
 function render(){
- if(!Array.isArray(db[game]))db[game]=[];const data=db[game];sortData();
+ if(!Array.isArray(db[game]))db[game]=[];
+ const data=db[game];sortData();
  document.getElementById('drawCount').textContent=data.length;
  const latestInput=document.getElementById('latestDateInput');
  if(latestInput){
   const latest=data[0]?.date||'';
   latestInput.value=/^20\\d{2}-\\d{2}-\\d{2}$/.test(latest)?latest:'';
  }
- document.getElementById('groupCount').textContent='5000';
- const ranked=fixedGroups.map((g,i)=>({g,i:i+1,c:calc(g,data)})).sort((a,b)=>b.c.current-a.c.current||b.c.max-a.c.max||b.c.rate-a.c.rate||a.i-b.i);
- const top=ranked.slice(0,5);
- document.getElementById('topFive').innerHTML=data.length?top.map(x=>`<div class="rankrow"><div class="ranknum">${String(x.i).padStart(2,'0')}</div><div><div class="ranktitle">第 ${String(x.i).padStart(2,'0')} 組・最新 ${x.c.current} 連倒</div><div class="rankmeta">歷史最長 ${x.c.max} 連倒｜歷史倒牌率 ${(x.c.rate*100).toFixed(1)}%</div><div class="rankmeta">${groupText(x.g)}</div></div><button class="small" data-copy="${groupText(x.g)}">複製</button></div>`).join(''):'<div class="empty">尚無歷史獎號，匯入資料後自動計算。</div>';
- const totalPages=Math.max(1,Math.ceil(ranked.length/GROUPS_PER_PAGE));
- groupPage=Math.min(groupPage,totalPages-1);
- const pageItems=ranked.slice(groupPage*GROUPS_PER_PAGE,(groupPage+1)*GROUPS_PER_PAGE);
- document.getElementById('groups').innerHTML=pageItems.map(x=>{
-  const g=x.g,i=x.i,c=x.c,recent=c.records.slice(-10).reverse();
-  return `<article class="group" id="grp${i}"><div class="ghead" data-toggle="${i}"><div><div class="gtitle">第 ${String(i).padStart(4,'0')} 組 <span class="gmeta">｜最長 ${c.max} 連倒・目前 ${c.current} 連倒</span></div><div class="gmeta">${data.length?`近10期倒 ${recent.filter(x=>!x.pass).length} 期／過 ${recent.filter(x=>x.pass).length} 期`:'尚無回測資料'}</div></div><span class="arrow">＋</span></div><div class="gbody"><div class="bars"><div class="bar one">第一柱 10支</div><div class="bar two">第二柱 14支</div><div class="bar three">第三柱 15支</div></div><div class="numbers">${g.map((col,j)=>`第${j+1}柱：${col.map(pad).join(', ')}`).join('<br>')}</div><div class="actions"><button class="small" data-copy="${groupText(g)}">複製立柱</button></div><details><summary>查看近10期逐期過倒紀錄</summary>${recent.length?recent.map(r=>`<div class="historyline"><span>${dateLabel(r.date)}　${r.nums.map(pad).join(',')}</span><span class="state ${r.pass?'pass':'fail'}">${statusText(r)}（${r.hits.join('-')}）</span></div>`).join(''):'<div class="empty">尚無資料</div>'}</details><div class="hint">歷史總期數 ${data.length}｜總倒 ${c.totalFail}｜最長連倒 ${c.max}</div></div></article>`
- }).join('');
- document.getElementById('pageInfo').textContent=`第 ${groupPage+1} / ${totalPages} 頁（每頁 ${GROUPS_PER_PAGE} 組）`;
- document.getElementById('prevPage').disabled=groupPage===0;
- document.getElementById('nextPage').disabled=groupPage>=totalPages-1;
+ document.getElementById('groupCount').textContent=FIXED_GROUP_COUNT.toLocaleString();
  renderHistory();
+ if(!data.length){
+  rankRequest++;
+  document.getElementById('topFive').innerHTML='<div class="empty">尚無歷史獎號，匯入資料後自動計算。</div>';
+  document.getElementById('poolStatus').textContent='固定100,000組採固定亂數種子；尚無歷史資料可供回測。';
+  return;
+ }
+ const request=++rankRequest;
+ document.getElementById('topFive').innerHTML='<div class="empty">正在背景完整回測固定100,000組，手機仍可繼續操作……</div>';
+ const worker=getRankingWorker();
+ // 每次請求帶上編號，避免舊結果覆蓋新資料。
+ worker.postMessage({data,request});
 }
 function renderHistory(){
  const data=[...db[game]].sort((a,b)=>b.date.localeCompare(a.date));
@@ -448,10 +497,8 @@ function renderHistory(){
   </details>`;
 }
 async function copyText(t){try{await navigator.clipboard.writeText(t);alert('已複製：\\n'+t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove();alert('已複製：\\n'+t)}}
-document.getElementById('prevPage').onclick=()=>{if(groupPage>0){groupPage--;render()}};
-document.getElementById('nextPage').onclick=()=>{if(groupPage<49){groupPage++;render()}};
 document.addEventListener('click',e=>{
- const tab=e.target.closest('[data-game]');if(tab){game=tab.dataset.game;groupPage=0;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===tab));render();return}
+ const tab=e.target.closest('[data-game]');if(tab){game=tab.dataset.game;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===tab));render();return}
  const cp=e.target.closest('[data-copy]');if(cp){copyText(cp.dataset.copy);return}
  const tog=e.target.closest('[data-toggle]');if(tog){const el=document.getElementById('grp'+tog.dataset.toggle);el.classList.toggle('open');tog.querySelector('.arrow').textContent=el.classList.contains('open')?'－':'＋';return}
  const del=e.target.closest('[data-delete]');if(del){db[game]=db[game].filter(x=>x.date!==del.dataset.delete);save();render()}
@@ -517,7 +564,7 @@ document.getElementById('importBulk').onclick=()=>{
 document.getElementById('copyHistory').onclick=()=>copyText([...db[game]].sort((a,b)=>b.date.localeCompare(a.date)).map(d=>d.nums.map(pad).join(' ')).join('\n'));
 
 document.getElementById('clearGame').onclick=()=>{if(confirm(`確定清除${game==='daily'?'天天樂':'台灣539'}全部歷史資料？`)){db[game]=[];save();render()}};
-document.getElementById('exportBackup').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='三柱百組_歷史備份.json';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('exportBackup').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='三柱十萬組_歷史備份.json';a.click();URL.revokeObjectURL(a.href)};
 document.getElementById('backupFile').onchange=async e=>{try{const obj=JSON.parse(await e.target.files[0].text());if(!obj.daily||!obj['539'])throw Error();db=obj;save();render();alert('備份匯入完成')}catch(err){alert('備份格式錯誤')}e.target.value=''};
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 document.querySelectorAll('[data-settle-field]').forEach(input=>{
