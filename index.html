@@ -293,7 +293,12 @@ function saveWeekDay(input){
 }
 
 const nums=Array.from({length:39},(_,i)=>i+1);
-let game='daily', showHistory=false;
+// 每次開啟依手機／瀏覽器當地時間預設彩種；手動切換只影響本次開啟期間。
+function getDefaultGameByTime(now=new Date()){
+ const hour=now.getHours();
+ return hour>=3 && hour<15 ? 'daily' : '539';
+}
+let game=getDefaultGameByTime(), showHistory=false;
 function rng(seed){let x=seed>>>0;return()=>{x+=0x6D2B79F5;let t=x;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 const GROUP_COUNT=100000;
 const workerSource=`
@@ -471,6 +476,50 @@ function render(){
  renderRanking(data);
  renderHistory();
 }
+// 開啟提醒：提醒尚未補登的應開獎日期；天天樂每日，539跳過星期日。
+function getDueMissingDates(gameKey, now=new Date()){
+ const today=localDateKey();
+ const cutoffHour=gameKey==='daily'?12:22;
+ const hour=now.getHours();
+ const todayDue=hour>=cutoffHour;
+ const rows=Array.isArray(db[gameKey])?db[gameKey]:[];
+ const recorded=new Set(rows.map(x=>x.date));
+ const latest=rows.map(x=>x.date).filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(x)).sort().pop();
+ // 若完全沒有歷史，僅提醒今天已到截止時間的當期，避免把安裝前日期全列為漏登。
+ let start=latest?dateKeyOffset(latest,1):today;
+ // 只回看最近60天，避免舊資料缺口造成過長提醒。
+ const earliestAllowed=dateKeyOffset(today,-60);
+ if(start<earliestAllowed)start=earliestAllowed;
+ const due=[];
+ for(let key=start;key<=today;key=dateKeyOffset(key,1)){
+  const d=new Date(key+'T12:00:00');
+  if(gameKey==='539' && d.getDay()===0)continue;
+  const isToday=key===today;
+  if(isToday&&!todayDue)continue;
+  if(!recorded.has(key))due.push(key);
+ }
+ return due;
+}
+function showMissingDrawReminder(){
+ const now=new Date();
+ const daily=getDueMissingDates('daily',now);
+ const lotto539=getDueMissingDates('539',now);
+ if(!daily.length&&!lotto539.length)return;
+ const lines=['【開獎資料補登提醒】'];
+ if(daily.length){
+  const shown=daily.slice(-10);
+  lines.push(`天天樂：有 ${daily.length} 個應補日期尚未新增（每日中午12點後提醒）。`);
+  lines.push('日期：'+shown.join('、')+(daily.length>shown.length?'……':''));
+ }
+ if(lotto539.length){
+  const shown=lotto539.slice(-10);
+  lines.push(`台灣539：有 ${lotto539.length} 個應補日期尚未新增（週一至週六晚上10點後提醒，星期日不提醒）。`);
+  lines.push('日期：'+shown.join('、')+(lotto539.length>shown.length?'……':''));
+ }
+ lines.push('補登完成後，下次開啟就不會再提醒已補齊的日期。');
+ alert(lines.join('\\n'));
+}
+
 function renderHistory(){
  const data=[...db[game]].sort((a,b)=>b.date.localeCompare(a.date));
  const host=document.getElementById('historyList');
@@ -652,6 +701,11 @@ weekToggle.addEventListener('click',()=>{
  weekToggle.setAttribute('aria-expanded',String(opening));
 });
 renderSixSettlement();
+document.querySelectorAll('.tab').forEach(tab=>{
+ tab.classList.toggle('active',tab.dataset.game===game);
+});
 render();
+// 每次完整開啟頁面時檢查兩種彩券，不受目前選取的分頁影響。
+showMissingDrawReminder();
 </script>
 </body></html>
