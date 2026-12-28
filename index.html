@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101a31">
-<meta name="description" content="天天樂與台灣539固定1000組三柱立柱回測工具">
+<meta name="description" content="天天樂與台灣539固定5000組三柱立柱回測工具">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<title>三柱千組回測系統</title>
+<title>三柱五千組回測系統</title>
 <style>
 :root{--bg:#0b1222;--panel:#131f35;--panel2:#1a2942;--line:#2b3b58;--text:#edf3ff;--muted:#9aabc5;--gold:#f5c45b;--teal:#28c5a0;--blue:#55a8ff;--red:#ff7777}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101a31,#0b1222 40%);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;padding:0 0 44px}
@@ -23,7 +23,7 @@ header{padding:22px 16px 16px;background:linear-gradient(135deg,#15294b,#10182c)
 button,.filelabel{border:0;border-radius:10px;padding:10px 12px;font-weight:700;background:var(--gold);color:#1a2232;cursor:pointer;font-size:13px}.secondary{background:#263955;color:var(--text);border:1px solid #3b5274}.danger{background:#4a2633;color:#ffd9df;border:1px solid #75404d}.small{padding:7px 10px;font-size:12px}
 input,textarea,select{width:100%;background:#0d1729;color:var(--text);border:1px solid #344865;border-radius:10px;padding:11px;font:inherit;font-size:14px;outline:none}textarea{min-height:108px;resize:vertical}.formgrid{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin:10px 0}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
 .rankrow{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #293a56}.rankrow:last-child{border:0}.ranknum{color:var(--gold);font-weight:900}.ranktitle{font-size:13px;font-weight:750}.rankmeta{font-size:11px;color:var(--muted);margin-top:3px}.pill{font-size:11px;border-radius:20px;padding:5px 8px;background:#422b35;color:#ffb7b7;white-space:nowrap}
-.groups{display:grid;gap:9px}.group{overflow:hidden}.ghead{display:flex;align-items:center;justify-content:space-between;padding:12px;gap:8px;cursor:pointer}.gtitle{font-weight:800;font-size:14px}.gmeta{font-size:11px;color:var(--muted);margin-top:3px}.arrow{color:var(--gold);font-size:18px}.gbody{display:none;padding:0 12px 13px}.group.open .gbody{display:block}.bars{display:grid;grid-template-columns:10fr 14fr 15fr;gap:6px;margin:5px 0 10px}.bar{padding:8px 4px;border-radius:8px;text-align:center;font-size:11px;font-weight:800;color:#081321}.bar.one{background:#55a8ff}.bar.two{background:#28c5a0}.bar.three{background:#f5c45b}
+.groups{display:grid;gap:9px}.pagebar{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0;flex-wrap:wrap}.pagebar span{font-size:12px;color:var(--muted)}.group{overflow:hidden}.ghead{display:flex;align-items:center;justify-content:space-between;padding:12px;gap:8px;cursor:pointer}.gtitle{font-weight:800;font-size:14px}.gmeta{font-size:11px;color:var(--muted);margin-top:3px}.arrow{color:var(--gold);font-size:18px}.gbody{display:none;padding:0 12px 13px}.group.open .gbody{display:block}.bars{display:grid;grid-template-columns:10fr 14fr 15fr;gap:6px;margin:5px 0 10px}.bar{padding:8px 4px;border-radius:8px;text-align:center;font-size:11px;font-weight:800;color:#081321}.bar.one{background:#55a8ff}.bar.two{background:#28c5a0}.bar.three{background:#f5c45b}
 .numbers{font-size:12px;line-height:1.8;word-break:break-word;color:#dce7fa}.historyline{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid #283953;font-size:12px}.state.pass{color:#50d9b0;font-weight:800}.state.fail{color:#ff8888;font-weight:800}
 details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.historyitem{padding:8px 0;border-bottom:1px solid #283953;font-size:12px;display:flex;justify-content:space-between;gap:8px}
 .all-history{margin-top:8px}
@@ -65,7 +65,7 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
 </head>
 <body>
 <header><div class="wrap">
-<h1>🏆 三柱千組回測系統</h1><div class="sub">固定 1000 組・10／14／15 三柱・逐期過倒回測</div>
+<h1>🏆 三柱五千組回測系統</h1><div class="sub">固定 5000 組・10／14／15 三柱・逐期過倒回測</div>
 <div class="tabs"><button class="tab active" data-game="daily">天天樂</button><button class="tab" data-game="539">台灣 539</button></div>
 </div></header>
 <main class="wrap">
@@ -114,7 +114,7 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
 
 <div class="stats">
  <div class="stat"><b id="drawCount">0</b><span>歷史期數</span></div>
- <div class="stat"><b id="groupCount">1000</b><span>固定立柱組數</span></div>
+ <div class="stat"><b id="groupCount">5000</b><span>固定立柱組數</span></div>
  <div class="stat latest-date-stat">
   <label for="latestDateInput">最新一期日期</label>
   <input type="date" id="latestDateInput" aria-label="輸入最新一期開獎日期">
@@ -139,7 +139,12 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
  <div id="topFive"><div class="empty">尚無歷史獎號，匯入資料後自動計算。</div></div>
 </section>
 
-<section class="sectionhead" style="margin:18px 2px 10px"><h2 style="font-size:16px;margin:0">③ 固定1000組三柱立柱</h2><span class="hint">點擊展開／收合</span></section>
+<section class="sectionhead" style="margin:18px 2px 10px"><h2 style="font-size:16px;margin:0">③ 固定5000組三柱立柱</h2><span class="hint">點擊展開／收合</span></section>
+<div class="pagebar" id="groupPager">
+ <button class="small" id="prevPage" type="button">上一頁</button>
+ <span id="pageInfo">第 1 / 50 頁（每頁100組）</span>
+ <button class="small" id="nextPage" type="button">下一頁</button>
+</div>
 <div class="groups" id="groups"></div>
 <div class="foot">資料保存在目前裝置的瀏覽器；建議定期匯出 JSON 備份。</div>
 </main>
@@ -274,7 +279,7 @@ let game='daily', showHistory=false;
 function rng(seed){let x=seed>>>0;return()=>{x+=0x6D2B79F5;let t=x;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 function makeGroups(){
  const rand=rng(5391039), out=[], seen=new Set();
- while(out.length<1000){
+ while(out.length<5000){
   const a=[...nums];for(let i=a.length-1;i>0;i--){let j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
   const g=[a.slice(0,10).sort((x,y)=>x-y),a.slice(10,24).sort((x,y)=>x-y),a.slice(24).sort((x,y)=>x-y)];
   const key=g.map(x=>x.join(',')).join('+');
@@ -374,34 +379,47 @@ function addOne(date,raw){
 }
 function calc(g,data){
  let streak=0,max=0,totalFail=0,records=[];
- // oldest to newest for chronological streak calculation
- [...data].sort((a,b)=>a.date.localeCompare(b.date)).forEach(d=>{
-  const hits=g.map(col=>d.nums.filter(n=>col.includes(n)).length);
-  const pass=hits.every(x=>x>=1);
-  if(pass)streak=0;else{streak++;totalFail++;max=Math.max(max,streak)}
-  records.push({date:d.date,pass,hits,streak,nums:d.nums})
- });
- const current=streak;
- return {records,max,current,totalFail,rate:data.length?totalFail/data.length:0}
+ // data 已按日期新到舊；反向走訪即可由舊到新，避免每組重複排序全部歷史資料。
+ for(let i=data.length-1;i>=0;i--){
+  const d=data[i];
+  let h1=0,h2=0,h3=0;
+  for(const n of d.nums){
+   if(g[0].includes(n))h1++;
+   else if(g[1].includes(n))h2++;
+   else if(g[2].includes(n))h3++;
+  }
+  const hits=[h1,h2,h3],pass=hits.every(x=>x>=1);
+  if(pass)streak=0;else{streak++;totalFail++;if(streak>max)max=streak}
+  records.push({date:d.date,pass,hits,streak,nums:d.nums});
+  if(records.length>10)records.shift();
+ }
+ return {records,max,current:streak,totalFail,rate:data.length?totalFail/data.length:0}
 }
 function statusText(r){return r.pass?'過':'倒'}
+let groupPage=0;
+const GROUPS_PER_PAGE=100;
 function render(){
  if(!Array.isArray(db[game]))db[game]=[];const data=db[game];sortData();
  document.getElementById('drawCount').textContent=data.length;
  const latestInput=document.getElementById('latestDateInput');
  if(latestInput){
   const latest=data[0]?.date||'';
-  latestInput.value=/^20\d{2}-\d{2}-\d{2}$/.test(latest)?latest:'';
+  latestInput.value=/^20\\d{2}-\\d{2}-\\d{2}$/.test(latest)?latest:'';
  }
- document.getElementById('groupCount').textContent='1000';
+ document.getElementById('groupCount').textContent='5000';
  const ranked=fixedGroups.map((g,i)=>({g,i:i+1,c:calc(g,data)})).sort((a,b)=>b.c.current-a.c.current||b.c.max-a.c.max||b.c.rate-a.c.rate||a.i-b.i);
  const top=ranked.slice(0,5);
  document.getElementById('topFive').innerHTML=data.length?top.map(x=>`<div class="rankrow"><div class="ranknum">${String(x.i).padStart(2,'0')}</div><div><div class="ranktitle">第 ${String(x.i).padStart(2,'0')} 組・最新 ${x.c.current} 連倒</div><div class="rankmeta">歷史最長 ${x.c.max} 連倒｜歷史倒牌率 ${(x.c.rate*100).toFixed(1)}%</div><div class="rankmeta">${groupText(x.g)}</div></div><button class="small" data-copy="${groupText(x.g)}">複製</button></div>`).join(''):'<div class="empty">尚無歷史獎號，匯入資料後自動計算。</div>';
- document.getElementById('groups').innerHTML=fixedGroups.map((g,i)=>{
-  const c=calc(g,data), recent=c.records.slice(-10).reverse();
-  const last=data.length?c.records[c.records.length-1]:null;
-  return `<article class="group" id="grp${i+1}"><div class="ghead" data-toggle="${i+1}"><div><div class="gtitle">第 ${String(i+1).padStart(2,'0')} 組 <span class="gmeta">｜最長 ${c.max} 連倒・目前 ${c.current} 連倒</span></div><div class="gmeta">${data.length?`近10期倒 ${recent.filter(x=>!x.pass).length} 期／過 ${recent.filter(x=>x.pass).length} 期`:'尚無回測資料'}</div></div><span class="arrow">＋</span></div><div class="gbody"><div class="bars"><div class="bar one">第一柱 10支</div><div class="bar two">第二柱 14支</div><div class="bar three">第三柱 15支</div></div><div class="numbers">${g.map((col,j)=>`第${j+1}柱：${col.map(pad).join(', ')}`).join('<br>')}</div><div class="actions"><button class="small" data-copy="${groupText(g)}">複製立柱</button></div><details><summary>查看近10期逐期過倒紀錄</summary>${recent.length?recent.map(r=>`<div class="historyline"><span>${dateLabel(r.date)}　${r.nums.map(pad).join(',')}</span><span class="state ${r.pass?'pass':'fail'}">${statusText(r)}（${r.hits.join('-')}）</span></div>`).join(''):'<div class="empty">尚無資料</div>'}</details><div class="hint">歷史總期數 ${data.length}｜總倒 ${c.totalFail}｜最長連倒 ${c.max}</div></div></article>`
+ const totalPages=Math.max(1,Math.ceil(ranked.length/GROUPS_PER_PAGE));
+ groupPage=Math.min(groupPage,totalPages-1);
+ const pageItems=ranked.slice(groupPage*GROUPS_PER_PAGE,(groupPage+1)*GROUPS_PER_PAGE);
+ document.getElementById('groups').innerHTML=pageItems.map(x=>{
+  const g=x.g,i=x.i,c=x.c,recent=c.records.slice(-10).reverse();
+  return `<article class="group" id="grp${i}"><div class="ghead" data-toggle="${i}"><div><div class="gtitle">第 ${String(i).padStart(4,'0')} 組 <span class="gmeta">｜最長 ${c.max} 連倒・目前 ${c.current} 連倒</span></div><div class="gmeta">${data.length?`近10期倒 ${recent.filter(x=>!x.pass).length} 期／過 ${recent.filter(x=>x.pass).length} 期`:'尚無回測資料'}</div></div><span class="arrow">＋</span></div><div class="gbody"><div class="bars"><div class="bar one">第一柱 10支</div><div class="bar two">第二柱 14支</div><div class="bar three">第三柱 15支</div></div><div class="numbers">${g.map((col,j)=>`第${j+1}柱：${col.map(pad).join(', ')}`).join('<br>')}</div><div class="actions"><button class="small" data-copy="${groupText(g)}">複製立柱</button></div><details><summary>查看近10期逐期過倒紀錄</summary>${recent.length?recent.map(r=>`<div class="historyline"><span>${dateLabel(r.date)}　${r.nums.map(pad).join(',')}</span><span class="state ${r.pass?'pass':'fail'}">${statusText(r)}（${r.hits.join('-')}）</span></div>`).join(''):'<div class="empty">尚無資料</div>'}</details><div class="hint">歷史總期數 ${data.length}｜總倒 ${c.totalFail}｜最長連倒 ${c.max}</div></div></article>`
  }).join('');
+ document.getElementById('pageInfo').textContent=`第 ${groupPage+1} / ${totalPages} 頁（每頁 ${GROUPS_PER_PAGE} 組）`;
+ document.getElementById('prevPage').disabled=groupPage===0;
+ document.getElementById('nextPage').disabled=groupPage>=totalPages-1;
  renderHistory();
 }
 function renderHistory(){
@@ -430,8 +448,10 @@ function renderHistory(){
   </details>`;
 }
 async function copyText(t){try{await navigator.clipboard.writeText(t);alert('已複製：\\n'+t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove();alert('已複製：\\n'+t)}}
+document.getElementById('prevPage').onclick=()=>{if(groupPage>0){groupPage--;render()}};
+document.getElementById('nextPage').onclick=()=>{if(groupPage<49){groupPage++;render()}};
 document.addEventListener('click',e=>{
- const tab=e.target.closest('[data-game]');if(tab){game=tab.dataset.game;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===tab));render();return}
+ const tab=e.target.closest('[data-game]');if(tab){game=tab.dataset.game;groupPage=0;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===tab));render();return}
  const cp=e.target.closest('[data-copy]');if(cp){copyText(cp.dataset.copy);return}
  const tog=e.target.closest('[data-toggle]');if(tog){const el=document.getElementById('grp'+tog.dataset.toggle);el.classList.toggle('open');tog.querySelector('.arrow').textContent=el.classList.contains('open')?'－':'＋';return}
  const del=e.target.closest('[data-delete]');if(del){db[game]=db[game].filter(x=>x.date!==del.dataset.delete);save();render()}
