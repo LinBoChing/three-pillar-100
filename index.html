@@ -40,6 +40,8 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
 .settle-six-card span{display:block;font-size:11px;color:#aab8ca;margin:0 0 7px 1px}
 .settle-six-card input{display:block;width:100%;height:42px;box-sizing:border-box;text-align:center;font-size:17px;font-weight:800;color:#dce8f8;background:#02091a;border:1px solid #26364e;border-radius:9px;padding:8px 12px;font-variant-numeric:tabular-nums}
 .settle-six-card input:focus{outline:none;border-color:var(--gold)}
+.settle-six-card input.profit-positive,.week-edit-row input.profit-positive{color:#ff6666!important}
+.settle-six-card input.profit-negative,.week-edit-row input.profit-negative{color:#42d69b!important}
 .settle-six-card input[readonly]{color:#8fe0b4;background:#071426;border-color:#29445a;opacity:1}
 .settle-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .settle-note{font-size:10px;color:var(--muted);line-height:1.5;margin-top:8px}
@@ -78,27 +80,27 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
  <div class="settle-six-grid">
   <label class="settle-six-card">
    <span>天天樂損益</span>
-   <input type="number" inputmode="decimal" step="1" data-settle-field="daily" aria-label="天天樂損益">
+   <input type="text" inputmode="decimal" data-settle-field="daily" aria-label="天天樂損益">
   </label>
   <label class="settle-six-card">
    <span>539損益</span>
-   <input type="number" inputmode="decimal" step="1" data-settle-field="539" aria-label="539損益">
+   <input type="text" inputmode="decimal" data-settle-field="539" aria-label="539損益">
   </label>
   <label class="settle-six-card">
    <span>幫哥工作</span>
-   <input type="number" inputmode="decimal" step="1" data-settle-field="work" aria-label="幫哥工作">
+   <input type="text" inputmode="decimal" data-settle-field="work" aria-label="幫哥工作">
   </label>
   <label class="settle-six-card">
    <span>本週損益</span>
-   <input type="number" inputmode="decimal" step="1" data-settle-field="thisWeek" aria-label="本週損益" readonly>
+   <input type="text" inputmode="decimal" data-settle-field="thisWeek" aria-label="本週損益" readonly>
   </label>
   <label class="settle-six-card">
    <span>上週結算損益</span>
-   <input type="number" inputmode="decimal" step="1" data-settle-field="lastWeek" aria-label="上週結算損益">
+   <input type="text" inputmode="decimal" data-settle-field="lastWeek" aria-label="上週結算損益">
   </label>
   <label class="settle-six-card">
    <span>結算後累計</span>
-   <input type="number" inputmode="decimal" step="1" data-settle-field="afterSettlement" aria-label="結算後累計" readonly>
+   <input type="text" inputmode="decimal" data-settle-field="afterSettlement" aria-label="結算後累計" readonly>
   </label>
  </div>
  <div class="week-action-row">
@@ -210,6 +212,17 @@ function ensureWeeklySettlement(today=localDateKey()){
  sixSettlement._meta.lastWeek=accumulated;
  saveSixSettlement();
 }
+function applyProfitColor(input){
+ const raw=String(input.value??'').trim();
+ input.classList.toggle('profit-positive',raw!=='' && Number(raw)>0);
+ input.classList.toggle('profit-negative',raw!=='' && Number(raw)<0);
+}
+function numericInputValue(input){
+ const raw=String(input.value??'').trim();
+ if(raw==='' || raw==='-' || raw==='+' || raw==='.' || raw==='-.')return null;
+ const n=Number(raw.replace(/,/g,''));
+ return Number.isFinite(n)?n:null;
+}
 function renderSixSettlement(){
  const date=localDateKey();
  ensureWeeklySettlement(date);
@@ -224,6 +237,7 @@ function renderSixSettlement(){
   else if(field==='afterSettlement')input.value=after;
   else if(field==='lastWeek')input.value=lastWeek;
   else input.value=record[field]??'';
+  applyProfitColor(input);
  });
  const monday=mondayOf(date);
  const dayNames=['星期一','星期二','星期三','星期四','星期五','星期六','星期日'];
@@ -235,25 +249,30 @@ function renderSixSettlement(){
    const isToday=key===date;
    return `<div class="week-edit-row">
     <div class="week-day-name">${name}${isToday?'（今天）':''}<small>${key}</small></div>
-    ${['daily','539','work'].map(field=>`<input type="number" inputmode="decimal" step="1" data-week-day="${key}" data-week-field="${field}" aria-label="${name}${field==='daily'?'天天樂':field==='539'?'539':'幫哥工作'}損益" value="${day[field]??''}">`).join('')}
+    ${['daily','539','work'].map(field=>`<input type="text" inputmode="decimal" data-week-day="${key}" data-week-field="${field}" aria-label="${name}${field==='daily'?'天天樂':field==='539'?'539':'幫哥工作'}損益" value="${day[field]??''}">`).join('')}
    </div>`;
   }).join('')}
   <div class="week-edit-foot">每日合計＝天天樂＋539＋幫哥工作；本週損益自動加總七日。</div>`;
  rows.querySelectorAll('[data-week-day]').forEach(input=>{
   // Save on commit/blur so the row is not re-rendered while the user is typing.
+  input.addEventListener('input',()=>applyProfitColor(input));
   input.addEventListener('change',()=>saveWeekDay(input));
+  applyProfitColor(input);
  });
 }
 function saveSixField(input){
  const field=input.dataset.settleField;
  if(field==='thisWeek'||field==='afterSettlement')return;
+ const parsed=numericInputValue(input);
+ // 使用者輸入負號或小數點的中間狀態時，不急著改寫欄位，也不重新 render。
+ if(parsed===null && input.value.trim()!=='')return;
  if(field==='lastWeek'){
   if(!sixSettlement._meta)sixSettlement._meta={};
-  sixSettlement._meta.lastWeek=input.value===''?0:Number(input.value)||0;
+  sixSettlement._meta.lastWeek=parsed??0;
  }else{
   const date=localDateKey();
   if(!sixSettlement[date])sixSettlement[date]={};
-  sixSettlement[date][field]=input.value===''?0:Number(input.value)||0;
+  sixSettlement[date][field]=parsed??0;
   delete sixSettlement[date].manualTotal;
  }
  saveSixSettlement();
@@ -261,8 +280,10 @@ function saveSixField(input){
 }
 function saveWeekDay(input){
  const date=input.dataset.weekDay,field=input.dataset.weekField;
+ const parsed=numericInputValue(input);
+ if(parsed===null && input.value.trim()!=='')return;
  if(!sixSettlement[date])sixSettlement[date]={};
- sixSettlement[date][field]=input.value===''?0:Number(input.value)||0;
+ sixSettlement[date][field]=parsed??0;
  if(date===localDateKey()){
   const top=document.querySelector(`[data-settle-field="${field}"]`);
   if(top)top.value=input.value;
@@ -547,8 +568,10 @@ document.getElementById('backupFile').onchange=async e=>{try{const obj=JSON.pars
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 document.querySelectorAll('[data-settle-field]').forEach(input=>{
  if(input.readOnly)return;
- input.addEventListener('input',()=>saveSixField(input));
+ input.addEventListener('input',()=>applyProfitColor(input));
  input.addEventListener('change',()=>saveSixField(input));
+ input.addEventListener('blur',()=>saveSixField(input));
+ applyProfitColor(input);
 });
 function signedMoney(value){
  const n=Math.round(Number(value)||0);
