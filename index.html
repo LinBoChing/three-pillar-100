@@ -22,9 +22,9 @@ header{padding:22px 16px 16px;background:linear-gradient(135deg,#15294b,#10182c)
 .panel{padding:14px;margin:12px 0}.panel h2{font-size:16px;margin:0 0 12px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px}.hint{font-size:11px;color:var(--muted);line-height:1.55}
 button,.filelabel{border:0;border-radius:10px;padding:10px 12px;font-weight:700;background:var(--gold);color:#1a2232;cursor:pointer;font-size:13px}.secondary{background:#263955;color:var(--text);border:1px solid #3b5274}.danger{background:#4a2633;color:#ffd9df;border:1px solid #75404d}.small{padding:7px 10px;font-size:12px}
 input,textarea,select{width:100%;background:#0d1729;color:var(--text);border:1px solid #344865;border-radius:10px;padding:11px;font:inherit;font-size:14px;outline:none}textarea{min-height:108px;resize:vertical}.formgrid{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin:10px 0}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
-.rankrow{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #293a56}.rankrow:last-child{border:0}.ranknum{color:var(--gold);font-weight:900}.ranktitle{font-size:13px;font-weight:750}.rankmeta{font-size:11px;color:var(--muted);margin-top:3px}.pill{font-size:11px;border-radius:20px;padding:5px 8px;background:#422b35;color:#ffb7b7;white-space:nowrap}
+.rankrow{display:grid;grid-template-columns:30px 1fr auto auto;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #293a56}.rankrow:last-child{border:0}.ranknum{color:var(--gold);font-weight:900}.ranktitle{font-size:13px;font-weight:750}.rankmeta{font-size:11px;color:var(--muted);margin-top:3px}.pill{font-size:11px;border-radius:20px;padding:5px 8px;background:#422b35;color:#ffb7b7;white-space:nowrap}
 .groups{display:grid;gap:9px}.pagebar{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0;flex-wrap:wrap}.pagebar span{font-size:12px;color:var(--muted)}.group{overflow:hidden}.ghead{display:flex;align-items:center;justify-content:space-between;padding:12px;gap:8px;cursor:pointer}.gtitle{font-weight:800;font-size:14px}.gmeta{font-size:11px;color:var(--muted);margin-top:3px}.arrow{color:var(--gold);font-size:18px}.gbody{display:none;padding:0 12px 13px}.group.open .gbody{display:block}.bars{display:grid;grid-template-columns:10fr 14fr 15fr;gap:6px;margin:5px 0 10px}.bar{padding:8px 4px;border-radius:8px;text-align:center;font-size:11px;font-weight:800;color:#081321}.bar.one{background:#55a8ff}.bar.two{background:#28c5a0}.bar.three{background:#f5c45b}
-.numbers{font-size:12px;line-height:1.8;word-break:break-word;color:#dce7fa}.historyline{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid #283953;font-size:12px}.state.pass{color:#50d9b0;font-weight:800}.state.fail{color:#ff8888;font-weight:800}
+.numbers{font-size:12px;line-height:1.8;word-break:break-word;color:#dce7fa}.historyline{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid #283953;font-size:12px}.state.pass{color:#50d9b0;font-weight:800}.state.fail{color:#ff8888;font-weight:800}.pending-status{font-size:12px;font-weight:850;margin-top:5px}.pending-status.pass{color:#50d9b0}.pending-status.fail{color:#ff8888}.pending-cols{display:grid;gap:3px;margin-top:6px}.pending-col{font-size:11px;line-height:1.65;color:#cbd8ec;overflow-wrap:anywhere}.pending-col b{color:#f5c45b}.hit-num{display:inline-block;color:#101a31;background:#f5c45b;border-radius:4px;padding:0 3px;margin:0 1px;font-weight:900}.pending-date{font-size:10px;color:var(--muted);margin-top:3px}
 details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.historyitem{padding:8px 0;border-bottom:1px solid #283953;font-size:12px;display:flex;justify-content:space-between;gap:8px}
 .all-history{margin-top:8px}
 .all-history summary{list-style:none;display:flex;flex-direction:column;gap:7px;padding:9px 0;color:var(--gold);font-weight:700}
@@ -124,6 +124,10 @@ details summary{cursor:pointer;color:var(--gold);font-size:12px;margin:8px 0}.hi
  </div>
 </div>
 
+<section class="panel" id="pendingPanel">
+ <div class="sectionhead"><h2>待確認立柱區</h2><button class="secondary small" id="clearPending">全部清除</button></div>
+ <div class="hint" id="pendingGameLabel"></div><div id="pendingList"><div class="empty">尚未加入立柱。請在排名中按「加入待確認」。</div></div>
+</section>
 <section class="panel">
  <div class="sectionhead"><h2>① 歷史獎號管理</h2><button class="secondary small" id="copyHistory">複製全部歷史</button></div>
  <div class="hint">每列一筆：日期＋5個號碼。支援貼上多行資料；日期可用 YYYY-MM-DD、YYYY/MM/DD 或 YYYYMMDD。系統會自動依日期新到舊排序。相同日期會覆蓋該期資料。</div>
@@ -382,7 +386,7 @@ function getWorker(){
    const renderRows=(items,kind)=>items.map((x,i)=>{
     const txt=x.cols.map(col=>col.map(n=>String(n).padStart(2,'0')).join(',')).join('+');
     const label=kind==='pass'?'連過':'連倒',rateLabel=kind==='pass'?'歷史過牌率':'歷史倒牌率';
-    return `<div class="rankrow"><div class="ranknum">${i+1}</div><div><div class="ranktitle">第 ${String(x.i).padStart(6,'0')} 組・最新 ${x.current} ${label}</div><div class="rankmeta">歷史最長 ${x.max} ${label}｜${rateLabel} ${(x.rate*100).toFixed(1)}%</div><div class="rankmeta">${txt}</div></div><button class="small" data-copy="${txt}">複製</button></div>`;
+    return `<div class="rankrow"><div class="ranknum">${i+1}</div><div><div class="ranktitle">第 ${String(x.i).padStart(6,'0')} 組・最新 ${x.current} ${label}</div><div class="rankmeta">歷史最長 ${x.max} ${label}｜${rateLabel} ${(x.rate*100).toFixed(1)}%</div><div class="rankmeta">${txt}</div></div><button class="small" data-copy="${txt}">複製</button><button class="small secondary" data-pick="${txt}" data-rank="${kind}" data-group="${x.i}">加入待確認</button></div>`;
    }).join('');
    document.getElementById('topFive').innerHTML=renderRows(m.result.fail,'fail');
    document.getElementById('topPassFive').innerHTML=renderRows(m.result.pass,'pass');
@@ -508,6 +512,7 @@ function render(){
  document.getElementById('groupCount').textContent='1000000';
  renderRanking(data);
  renderHistory();
+ renderPending();
 }
 // 開啟提醒：提醒尚未補登的應開獎日期；天天樂每日，539跳過星期日。
 function getDueMissingDates(gameKey, now=new Date()){
@@ -579,11 +584,46 @@ function renderHistory(){
   </details>`;
 }
 async function copyText(t){try{await navigator.clipboard.writeText(t);alert('已複製：\\n'+t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove();alert('已複製：\\n'+t)}}
+const PENDING_KEY='threepillar100_pending_picks_v1',AUTO_GAME_KEY='threepillar100_last_auto_game_v1';
+function loadPending(){try{const v=JSON.parse(localStorage.getItem(PENDING_KEY)||'{}');return {daily:Array.isArray(v.daily)?v.daily:[],'539':Array.isArray(v['539'])?v['539']:[]}}catch(e){return {daily:[],'539':[]}}}
+let pendingPicks=loadPending();
+function savePending(){localStorage.setItem(PENDING_KEY,JSON.stringify(pendingPicks))}
+function pendingDrawResult(item,data){
+ const cols=String(item.txt||'').split('+').map(part=>part.split(',').map(x=>Number(x)).filter(n=>n>=1&&n<=39));
+ if(cols.length!==3||cols.some(c=>!c.length))return {valid:false,cols,streak:0,pass:null,latest:null};
+ const sets=cols.map(c=>new Set(c));
+ const records=(data||[]).map(d=>{
+  const hits=sets.map(set=>d.nums.filter(n=>set.has(n)).length);
+  return {date:d.date,nums:d.nums,hits,pass:hits.every(n=>n>0)};
+ });
+ let streak=0,pass=records[0]?.pass??null;
+ if(pass!==null){for(const r of records){if(r.pass===pass)streak++;else break;}}
+ return {valid:true,cols,streak,pass,latest:records[0]||null};
+}
+function renderPending(){
+ const host=document.getElementById('pendingList'),list=pendingPicks[game]||[];
+ document.getElementById('pendingGameLabel').textContent='目前遊戲：'+(game==='daily'?'天天樂':'台灣539')+'｜新增最新一期開獎號碼後，這裡會自動更新過倒結果及號碼標色';
+ if(!list.length){host.innerHTML='<div class="empty">尚未加入立柱。請在排名中按「加入待確認」。</div>';return}
+ host.innerHTML=list.map((item,index)=>{
+  const r=pendingDrawResult(item,db[game]||[]);
+  const status=!r.valid?'組合資料格式異常':!r.latest?'尚無開獎資料':`最新${r.streak}連${r.pass?'過':'倒'}｜本期${r.pass?'過關':'倒牌'}`;
+  const statusClass=r.pass?'pass':r.pass===false?'fail':'';
+  const cols=r.valid?r.cols.map((col,ci)=>`<div class="pending-col"><b>${['第一柱','第二柱','第三柱'][ci]}</b>：${col.map(n=>r.latest&&r.latest.nums.includes(n)?`<span class="hit-num">${String(n).padStart(2,'0')}</span>`:String(n).padStart(2,'0')).join(', ')}</div>`).join(''):'';
+  const hitText=r.latest?`｜本期各柱命中 ${r.latest.hits.join('／')}`:'';
+  return `<div class="rankrow"><div class="ranknum">${index+1}</div><div><div class="ranktitle">${item.label}・第 ${String(item.group).padStart(6,'0')} 組</div><div class="pending-status ${statusClass}">${status}${hitText}</div>${r.latest?`<div class="pending-date">最新開獎：${r.latest.date}</div>`:''}<div class="pending-cols">${cols}</div></div><button class="small" data-copy="${item.txt}">複製</button><button class="small secondary" data-pending-delete="${index}">刪除</button></div>`;
+ }).join('');
+}
+function addPending(button){const txt=button.dataset.pick;if(!txt)return;const list=pendingPicks[game];if(list.some(x=>x.txt===txt)){alert('這組已經在待確認區了。');return}list.push({txt,group:Number(button.dataset.group)||0,label:button.dataset.rank==='pass'?'連過排名':'連倒排名'});savePending();renderPending()}
+function applyAutomaticGameRollover(){const previous=localStorage.getItem(AUTO_GAME_KEY);if(previous&&previous!==game){pendingPicks[previous]=[];savePending()}localStorage.setItem(AUTO_GAME_KEY,game)}
+applyAutomaticGameRollover();
 document.addEventListener('click',e=>{
- const tab=e.target.closest('[data-game]');if(tab){game=tab.dataset.game;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===tab));render();return}
+ const tab=e.target.closest('[data-game]');if(tab){game=tab.dataset.game;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===tab));render();renderPending();return}
+ const pick=e.target.closest('[data-pick]');if(pick){addPending(pick);return}
+ const pendingDelete=e.target.closest('[data-pending-delete]');if(pendingDelete){pendingPicks[game].splice(Number(pendingDelete.dataset.pendingDelete),1);savePending();renderPending();return}
  const cp=e.target.closest('[data-copy]');if(cp){copyText(cp.dataset.copy);return}
  const del=e.target.closest('[data-delete]');if(del){db[game]=db[game].filter(x=>x.date!==del.dataset.delete);save();render()}
 });
+document.getElementById('clearPending').onclick=()=>{if(confirm(`確定清除${game==='daily'?'天天樂':'台灣539'}待確認區全部立柱？`)){pendingPicks[game]=[];savePending();renderPending()}};
 document.getElementById('addDraw').onclick=()=>addOne(document.getElementById('drawDate').value,document.getElementById('drawNums').value);
 document.getElementById('fillHistoryDates').onclick=()=>backfillHistoryDates(document.getElementById('latestDateInput').value);
 document.getElementById('latestDateInput').addEventListener('change',e=>{
@@ -738,6 +778,7 @@ document.querySelectorAll('.tab').forEach(tab=>{
  tab.classList.toggle('active',tab.dataset.game===game);
 });
 render();
+renderPending();
 // 每次完整開啟頁面時檢查兩種彩券，不受目前選取的分頁影響。
 showMissingDrawReminder();
 </script>
